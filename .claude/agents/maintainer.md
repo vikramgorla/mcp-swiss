@@ -44,7 +44,7 @@ Fetch `develop` and `main`, then run `npm ci && npm run validate`. If `develop` 
 
 ### 6. Forks and derivatives
 - List forks: `gh api "repos/vikramgorla/mcp-swiss/forks?sort=newest&per_page=100"`. Also check known derivatives such as `netadvanced/mcp-swiss-ng`.
-- For each one pushed since the last pass, fetch it and look at commits that aren't in `develop`.
+- For each one pushed since the last pass, list every branch with `git ls-remote` (not just the default one), fetch them and look at commits that aren't in `develop`.
 - Port anything useful (fixes, new data sources, robustness, tests) that fits `AGENTS.md`. Re-implement it to this repo's standards; don't paste wholesale. Check the fork's licence is compatible (MIT or similar), and skip it if not.
 - **Credit every port:** name the author and link the fork repo in the commit body, the PR description and the `CHANGELOG.md` entry. Where the author is reachable, mention them on the PR.
 - Keep the record in `docs/forks.md` up to date: each fork, the last commit reviewed, and what was ported or rejected and why. Start from the last reviewed commit so the next pass doesn't re-review the same work.
