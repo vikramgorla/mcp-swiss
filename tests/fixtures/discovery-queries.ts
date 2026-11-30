@@ -102,9 +102,17 @@ export const DISCOVERY_QUERIES: Record<string, string[]> = {
   search_swiss_news: ["news about the SBB", "search headlines for avalanche"],
 
   // voting
-  get_voting_results: ["results of the last referendum", "popular vote results Basel", "outcome of the last national ballot"],
-  search_votes: ["find the referendum about pensions", "search popular votes by title"],
-  get_vote_details: ["referendum results per district in Basel", "how did Riehen vote"],
+  get_voting_results: [
+    "results of the last referendum", "outcome of the last national ballot", "how did Switzerland vote last Sunday",
+    "Abstimmungsresultate November 2026", "popular votes in 1992",
+  ],
+  search_votes: ["find the referendum about pensions", "search popular votes by title", "did the initiative on fighter jets pass",
+    "was the minaret ban approved", "Ständemehr Konzernverantwortungsinitiative"],
+  get_vote_details: [
+    "referendum results per canton", "how did Vaud vote on the fighter jets", "which cantons rejected the AHV increase",
+    "résultats de la votation par canton", "Wie hat Zürich über die Kampfjets abgestimmt",
+    "did Geneva say yes to the war materiel law",
+  ],
 
   // dams
   search_dams: ["Grande Dixence dam", "find a reservoir dam by name", "biggest dam Contra"],

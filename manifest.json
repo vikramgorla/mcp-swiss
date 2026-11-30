@@ -4,7 +4,7 @@
   "display_name": "Switzerland MCP \ud83c\udde8\ud83c\udded",
   "version": "0.12.0",
   "description": "Swiss open data MCP server \u2014 95 tools, 27 modules, zero API keys",
-  "long_description": "mcp-swiss gives any AI assistant direct access to Swiss open data. 95 tools across 27 modules: train schedules (SBB), weather (MeteoSwiss), river levels (BAFU), geodata (swisstopo), company registry (ZEFIX), parliament (OpenParlData.ch), avalanche bulletins, holidays, postal services, electricity prices, population statistics, exchange rates (SNB), recycling schedules, news (SRF), voting results, dam registry, hiking trail alerts, real estate data, traffic counts, earthquake monitoring, snow conditions (SLF), the federal building register (GWR), the opendata.swiss catalogue, MeteoSwiss OGD measurements, geo.admin map layers, and SBB station passengers, punctuality, and step-free access. All APIs are free and require zero authentication.",
+  "long_description": "mcp-swiss gives any AI assistant direct access to Swiss open data. 95 tools across 27 modules: train schedules (SBB), weather (MeteoSwiss), river levels (BAFU), geodata (swisstopo), company registry (ZEFIX), parliament (OpenParlData.ch), avalanche bulletins, holidays, postal services, electricity prices, population statistics, exchange rates (SNB), recycling schedules, news (SRF), national voting results by canton (BFS), dam registry, hiking trail alerts, real estate data, traffic counts, earthquake monitoring, snow conditions (SLF), the federal building register (GWR), the opendata.swiss catalogue, MeteoSwiss OGD measurements, geo.admin map layers, and SBB station passengers, punctuality, and step-free access. All APIs are free and require zero authentication.",
   "author": {
     "name": "Vikram Gorla",
     "url": "https://github.com/vikramgorla"
@@ -258,15 +258,15 @@
     },
     {
       "name": "get_voting_results",
-      "description": "Popular vote (Volksabstimmung) results as counted in Basel-Stadt: national and cantonal votes since 2021"
+      "description": "Swiss national popular vote (referendum, initiative) results since 1848: whether it passed, yes %, turnout and how many cantons said yes. Newest first, the latest within hours of the vote."
     },
     {
       "name": "search_votes",
-      "description": "Search popular votes by title keyword (Basel-Stadt results)"
+      "description": "Search Swiss national popular votes by a title keyword in any official language (e.g. AHV, CO2, Covid)."
     },
     {
       "name": "get_vote_details",
-      "description": "Per-district Basel-Stadt results (Basel, Riehen, Bettingen, abroad) for one vote. Give vote_title and/or date"
+      "description": "One national popular vote in detail: totals, type, themes and the result in each of the 26 cantons. Give id from search_votes, or vote_title and/or date."
     },
     {
       "name": "search_dams",

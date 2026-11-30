@@ -9,6 +9,18 @@ Versioning: [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ## [Unreleased]
 
+The voting tools now answer for the whole of Switzerland instead of Basel-Stadt. If you relied on `get_vote_details` returning Basel-Stadt's districts (Basel, Riehen, Bettingen), it now returns the 26 cantons instead; see Changed below.
+
+### Changed
+
+- **Voting tools cover all of Switzerland.** `get_voting_results`, `search_votes` and `get_vote_details` read the Federal Statistical Office's national vote results instead of Basel-Stadt's dataset, so "how did Switzerland vote on X" gets the national answer, not one canton's tally.
+  - Every national vote since 1848 (was 2021 onwards), with whether it passed, yes share, turnout and how many cantons said yes (`cantonal_majority` is `null` when no majority of cantons was needed). The newest vote appears within hours, marked `provisional` until final.
+  - `get_vote_details` gives the result in each of the 26 cantons (was Basel-Stadt's districts), plus the vote type and themes. It accepts the `id` from the other two tools, and lists the matches when a date has several votes.
+  - `search_votes` matches titles in German, French, Italian, Romansh and English, ignoring accents. A new `lang` parameter picks the title language (English by default).
+  - Field changes: `yes_percentage` is now `yes_percent`, `type` moved to `get_vote_details`, and responses gain `id`, `accepted`, `turnout_percent`, `cantons_yes`, `cantons_no`, `cantonal_majority` and `as_of`.
+  - Ported from [netadvanced/mcp-swiss-ng](https://github.com/netadvanced/mcp-swiss-ng) by Pierre Christen (branch `fix/voting-national`), including his fixes for duplicated canton rows in 1960–1981 votes and a CSV parser that stays small on the 10 MB canton file. Closes [#261](https://github.com/vikramgorla/mcp-swiss/issues/261).
+- Search finds the voting tools for more everyday questions ("how did Switzerland vote last Sunday", "Wie hat Zürich über die Kampfjets abgestimmt", "was the minaret ban approved").
+
 ## [0.12.0] - 2026-11-30
 
 ### Added

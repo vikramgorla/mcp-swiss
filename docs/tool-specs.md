@@ -2249,42 +2249,92 @@ Search SRF Swiss news by keyword.
 
 ## Voting
 
+**API source:** Federal Statistical Office (BFS), federal popular vote exports on [opendata.swiss](https://opendata.swiss/en/dataset/eidgenossische-abstimmungsresultate): national results (`dam-api.bfs.admin.ch/hub/api/dam/assets/33707795/master`), per-canton results (`…/33707737/master`, ~10 MB) and vote types and themes (`…/33707794/master`). Approach ported from [netadvanced/mcp-swiss-ng](https://github.com/netadvanced/mcp-swiss-ng) by Pierre Christen.
+
+Every national popular vote since 1848 (referendums, initiatives, counter-proposals), with per-canton results since 1866. BFS replaces the files in place after each vote, with provisional results on the evening of the vote (`provisional: true`), so the newest vote appears within hours. Files are cached for 6 hours; the canton file is only downloaded by `get_vote_details`. Every response carries `as_of` (the files' data date).
+
 ### `get_voting_results`
 
-Get results of Swiss popular votes from Basel-Stadt open data.
+National popular votes, newest first: whether each passed, yes share, counts, turnout and the cantonal tally.
 
 ### Input
 
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|
-| year | number | ❌ | Filter by year (e.g. 2024) |
+| year | number | ❌ | Filter by year (e.g. 2024; 1848 onwards) |
 | limit | number | ❌ | Max results (default: 10, max: 50) |
+| lang | string | ❌ | Title language: `en` (default), `de`, `fr`, `it` or `rm` (falls back to German where a title is missing) |
+
+### Output
+
+```json
+{
+  "count": 1,
+  "votes": [
+    {
+      "id": 6930, "title": "Amendment to the War Materiel Act", "date": "2026-11-29", "accepted": true,
+      "yes_percent": 54.29, "yes_count": 1439715, "no_count": 1212223, "turnout_percent": 48.03,
+      "eligible_voters": 5684264, "cantons_yes": 18.5, "cantons_no": 4.5, "cantonal_majority": null, "provisional": true
+    }
+  ],
+  "as_of": "2026-11-29",
+  "source": "Federal Statistical Office (BFS), federal popular votes",
+  "data_url": "https://opendata.swiss/en/dataset/eidgenossische-abstimmungsresultate"
+}
+```
+
+- `cantonal_majority` is `true` or `false` when a majority of the cantons was required (constitutional amendments, initiatives), and `null` when it wasn't (laws, optional referendums). Canton counts are fractional because of the half cantons.
+- Votes before 1866 have cantonal figures only, so the popular-vote fields are `null`.
 
 ---
 
 ### `search_votes`
 
-Search Swiss popular votes by keyword.
+Search national popular votes by a title keyword, matched against the official titles in German, French, Italian, Romansh and English (case and accents ignored).
 
 ### Input
 
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|
-| query | string | ✅ | Search keyword (German/French/Italian) |
+| query | string | ✅ | Title keyword, e.g. `AHV`, `CO2`, `Kampfflugzeuge` (max 200 characters) |
 | limit | number | ❌ | Max results (default: 5, max: 20) |
+| lang | string | ❌ | Title language, as above |
+
+Returns `query`, `count`, `total_matches` and `votes` in the same shape as `get_voting_results`.
 
 ---
 
 ### `get_vote_details`
 
-Get detailed per-district breakdown of a Swiss popular vote.
+One national vote in detail: national totals, the BFS vote type, up to three themes and the result in each canton.
 
 ### Input
 
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|
-| vote_title | string | ❌ | Partial or full vote title |
-| date | string | ❌ | Vote date in YYYY-MM-DD format |
+| id | number | ❌ | Vote id from `search_votes` or `get_voting_results` |
+| vote_title | string | ❌ | Partial title in any official language |
+| date | string | ❌ | Vote date, `YYYY-MM-DD` |
+| lang | string | ❌ | Language of title, type and themes, as above |
+
+At least one of `id`, `vote_title` or `date` is required. When several votes match (for example a date with four votes), the response lists up to 20 `matches` with their ids instead.
+
+### Output
+
+```json
+{
+  "id": 6930, "title": "Amendment to the War Materiel Act", "date": "2026-11-29",
+  "type": "Optional referendum", "themes": ["Foreign trade policy", "Armament"],
+  "national": { "id": 6930, "accepted": true, "yes_percent": 54.29, "...": "as in get_voting_results" },
+  "cantons": [
+    { "canton": "Zürich", "accepted": true, "yes_percent": 54.09, "yes_count": 250464, "no_count": 212588, "turnout_percent": 48.1, "eligible_voters": 984242 }
+  ],
+  "as_of": "2026-11-29",
+  "source": "Federal Statistical Office (BFS), federal popular votes"
+}
+```
+
+- For 102 votes between 1960 and 1981 BFS lists some cantons twice; the tool keeps one row per canton, the variant that adds up to the national result. If neither does, a `note` says to trust `national`.
 
 ---
 
