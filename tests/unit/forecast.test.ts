@@ -1,7 +1,15 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { forecastTools, handleForecast, latestCompleteRun, resetForecastCache } from "../../src/modules/forecast.js";
+import {
+  forecastTools,
+  handleForecast,
+  latestCompleteRun,
+  nextHours,
+  resetForecastCache,
+  streamPointRows,
+  swissTime,
+} from "../../src/modules/forecast.js";
 import { WEATHER_SYMBOLS } from "../../src/modules/weather-symbols.js";
-import { mockItem, mockParamCsv, mockPointsCsv } from "../fixtures/forecast.js";
+import { HOURLY_NOW, mockHourlyCsv, mockItem, mockParamCsv, mockPointsCsv } from "../fixtures/forecast.js";
 
 function respond(body: string | object, status = 200) {
   const isText = typeof body === "string";
@@ -14,6 +22,7 @@ function respond(body: string | object, status = 200) {
     json: async () => (isText ? JSON.parse(body) : body),
     text: async () => buf.toString(),
     arrayBuffer: async () => buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength),
+    body: new Blob([new Uint8Array(buf)]).stream(),
   };
 }
 
@@ -29,6 +38,7 @@ function installFetch(options: { noItemToday?: boolean } = {}) {
       }
       const param = /\.([a-z0-9]+)\.csv$/.exec(url)?.[1];
       if (param && mockParamCsv[param]) return respond(mockParamCsv[param]);
+      if (param && mockHourlyCsv[param]) return respond(mockHourlyCsv[param]);
       return respond({}, 404);
     })
   );
@@ -118,6 +128,71 @@ describe("get_weather_forecast", () => {
   it("explains what to pass when the location is missing or unknown", async () => {
     await expect(forecast({})).rejects.toThrow(/Give a location/);
     await expect(forecast({ location: "9999" })).rejects.toThrow(/No MeteoSwiss forecast point matches "9999"/);
+  });
+});
+
+describe("get_weather_forecast with hours", () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ now: new Date(HOURLY_NOW), toFake: ["Date"] });
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("gives an hour-by-hour forecast from the current hour, in Swiss local time", async () => {
+    const result = await forecast({ location: "1860", hours: 3 });
+    expect(result.location).toMatchObject({ name: "Aigle", postcode: "1860" });
+    expect(result.forecast_issued).toBe("2026-11-23T14:00:00Z");
+    expect(result.hours).toEqual([
+      { time: "2026-11-30 06:00", weather: "slightly overcast", symbol_code: 102, temp_c: 4.2, precipitation_mm: 0 },
+      { time: "2026-11-30 07:00", weather: "slightly overcast", symbol_code: 102, temp_c: 4.2, precipitation_mm: 0 },
+      { time: "2026-11-30 08:00", weather: "heavy cloud formations", symbol_code: 103, temp_c: 4.3, precipitation_mm: 0 },
+    ]);
+    expect(result.days).toBeUndefined();
+    expect(result.note).toMatch(/Swiss local time/);
+  });
+
+  it("keeps only the asked point, translates, and caps hours at what the run has", async () => {
+    const result = await forecast({ location: "Genève", hours: 100, language: "de" });
+    expect(result.hours.map((h: { temp_c: number }) => h.temp_c)).toEqual([3.3, 3.4, 3.6, 4.0]);
+    expect(result.hours[1].weather).toBe(WEATHER_SYMBOLS[103][1]);
+  });
+
+  it("reads each hourly file once for repeated questions about the same place", async () => {
+    await forecast({ location: "1860", hours: 2 });
+    await forecast({ location: "1860", hours: 24 });
+    const hourlyCalls = vi.mocked(fetch).mock.calls.filter(([u]) => /\.(tre200h0|rre150h0|jww003i0)\.csv$/.test(String(u)));
+    expect(hourlyCalls).toHaveLength(3);
+  });
+
+  it("explains when a point has no hourly values", async () => {
+    await expect(forecast({ location: "SAE", hours: 6 })).rejects.toThrow(/no hourly forecast values for Säntis/);
+  });
+});
+
+describe("hourly helpers", () => {
+  it("lists the next whole UTC hours, starting with the current one", () => {
+    expect(nextHours(3, new Date("2026-11-30T23:59:00Z"))).toEqual(["202611302300", "202612010000", "202612010100"]);
+  });
+
+  it("converts UTC timestamps to Swiss winter and summer time", () => {
+    expect(swissTime("202611302300")).toBe("2026-12-01 00:00");
+    expect(swissTime("202607011200")).toBe("2026-07-01 14:00");
+  });
+
+  it("stops streaming once every wanted hour is found", async () => {
+    let pulls = 0;
+    const first = new TextEncoder().encode("point_id;point_type_id;Date;tre200h0\n7;1;202611300500;1.5\n7;1;202611300600;1.7\n");
+    const body = new ReadableStream<Uint8Array>({
+      pull(controller) {
+        pulls++;
+        if (pulls === 1) controller.enqueue(first);
+        else controller.error(new Error("read past the wanted rows"));
+      },
+    });
+    vi.stubGlobal("fetch", vi.fn(async () => ({ ok: true, status: 200, headers: new Headers(), body })));
+    const rows = await streamPointRows("https://example.test/x.tre200h0.csv", "7", ["202611300500", "202611300600"]);
+    expect([...rows]).toEqual([["202611300500", "1.5"], ["202611300600", "1.7"]]);
   });
 });
 
