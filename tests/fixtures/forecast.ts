@@ -25,6 +25,8 @@ export const mockItem = {
     asset(older, "rka150p0"),
     asset(older, "jp2000d0"),
     asset(older, "tre200h0"),
+    asset(older, "rre150h0"),
+    asset(older, "jww003i0"),
     asset(run, "tre200px"),
     asset(run, "tre200pn"),
     asset(run, "rka150p0"),
@@ -48,3 +50,48 @@ export const mockParamCsv: Record<string, string> = {
 };
 
 export const FORECAST_RUN = older;
+
+// Hourly files (run 2026-11-30 04:00 UTC), trimmed to two points and four hours.
+// Temperature is ordered by time, rain and weather by point, as upstream.
+export const HOURLY_NOW = "2026-11-30T05:40:00Z";
+
+export const mockHourlyCsv: Record<string, string> = {
+  tre200h0: [
+    "point_id;point_type_id;Date;tre200h0",
+    "120400;2;202611300400;3.1",
+    "186000;2;202611300400;4.1",
+    "120400;2;202611300500;3.3",
+    "186000;2;202611300500;4.2",
+    "120400;2;202611300600;3.4",
+    "186000;2;202611300600;4.2",
+    "120400;2;202611300700;3.6",
+    "186000;2;202611300700;4.3",
+    "120400;2;202611300800;4.0",
+    "186000;2;202611300800;4.6",
+    "",
+  ].join("\n"),
+  rre150h0: [
+    "point_id;point_type_id;Date;rre150h0",
+    "120400;2;202611300500;0.0",
+    "120400;2;202611300600;0.0",
+    "120400;2;202611300700;0.0",
+    "120400;2;202611300800;0.0",
+    "186000;2;202611300500;0.0",
+    "186000;2;202611300600;0.0",
+    "186000;2;202611300700;0.0",
+    "186000;2;202611300800;0.0",
+    "",
+  ].join("\n"),
+  jww003i0: [
+    "point_id;point_type_id;Date;jww003i0",
+    "120400;2;202611300500;102",
+    "120400;2;202611300600;103",
+    "120400;2;202611300700;103",
+    "120400;2;202611300800;103",
+    "186000;2;202611300500;102",
+    "186000;2;202611300600;102",
+    "186000;2;202611300700;103",
+    "186000;2;202611300800;103",
+    "",
+  ].join("\n"),
+};

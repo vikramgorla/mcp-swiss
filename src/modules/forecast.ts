@@ -11,6 +11,10 @@ import { WEATHER_SYMBOLS } from "./weather-symbols.js";
  * item per UTC day, holding every hourly run; each asset is one parameter for
  * all ~5,800 points, as "point_id;point_type_id;Date;<param>". We read four
  * daily parameters (about 1.3 MB each) and keep them until the next run.
+ *
+ * The hourly files are ~30 MB each, so for an hour-by-hour forecast we stream
+ * them, keep only the rows for one point and the next 48 hours, and stop
+ * reading as soon as every wanted hour has been seen.
  */
 
 const STAC = "https://data.geo.admin.ch/api/stac/v1/collections/ch.meteoschweiz.ogd-local-forecasting";
@@ -26,6 +30,15 @@ const PARAMS = {
   symbol: "jp2000d0",
 } as const;
 
+/** Hourly values, timestamped in UTC: mean temperature, rain in the hour, weather symbol. */
+const HOURLY_PARAMS = {
+  temp: "tre200h0",
+  rain: "rre150h0",
+  symbol: "jww003i0",
+} as const;
+
+const MAX_HOURS = 48;
+
 const LANGUAGES = ["en", "de", "fr", "it"] as const;
 type Language = (typeof LANGUAGES)[number];
 
@@ -33,7 +46,7 @@ export const forecastTools = [
   {
     name: "get_weather_forecast",
     description:
-      "Official MeteoSwiss weather forecast for the next days (up to 9): daily high and low temperature, rain in mm and the expected weather, for a Swiss postcode, town, weather station or coordinates.",
+      "Official MeteoSwiss weather forecast for a Swiss postcode, town, weather station or coordinates: daily high and low temperature, rain in mm and the expected weather for up to 9 days, or hour by hour for the next 48 hours.",
     inputSchema: {
       type: "object",
       properties: {
@@ -44,6 +57,7 @@ export const forecastTools = [
         lat: { type: "number", description: "Latitude, instead of location: uses the nearest forecast point" },
         lon: { type: "number", description: "Longitude, with lat" },
         days: { type: "number", description: "Days to return, today included (1-9, default 5)" },
+        hours: { type: "number", description: "Hour-by-hour forecast for the next N hours (1-48) instead of days" },
         language: { type: "string", enum: LANGUAGES, description: "Weather descriptions in en (default), de, fr or it" },
       },
     },
@@ -160,8 +174,11 @@ function utcDay(offsetDays: number): string {
   return d.toISOString().slice(0, 10).replace(/-/g, "");
 }
 
-/** The newest run that already has all four daily files (runs upload one file at a time). */
-export function latestCompleteRun(assets: Record<string, { href: string }>): { run: string; urls: Record<keyof typeof PARAMS, string> } | null {
+/** The newest run that already has every file in `params` (runs upload one file at a time). */
+export function latestCompleteRun<P extends Record<string, string> = typeof PARAMS>(
+  assets: Record<string, { href: string }>,
+  params: P = PARAMS as unknown as P
+): { run: string; urls: Record<keyof P, string> } | null {
   const byRun = new Map<string, Map<string, string>>();
   for (const [name, asset] of Object.entries(assets)) {
     const m = /\.(\d{12})\.([a-z0-9]+)\.csv$/.exec(name);
@@ -171,29 +188,34 @@ export function latestCompleteRun(assets: Record<string, { href: string }>): { r
   }
   for (const run of [...byRun.keys()].sort().reverse()) {
     const files = byRun.get(run)!;
-    if (Object.values(PARAMS).every((p) => files.has(p))) {
+    if (Object.values(params).every((p) => files.has(p))) {
       const urls = Object.fromEntries(
-        Object.entries(PARAMS).map(([key, param]) => [key, files.get(param)!])
-      ) as Record<keyof typeof PARAMS, string>;
+        Object.entries(params).map(([key, param]) => [key, files.get(param)!])
+      ) as Record<keyof P, string>;
       return { run, urls };
     }
   }
   return null;
 }
 
-const latestRun = cached(10 * 60 * 1000, async () => {
-  for (const offset of [0, 1]) {
-    let item: StacItem;
-    try {
-      item = await fetchJSON<StacItem>(`${STAC}/items/${utcDay(offset)}-ch`);
-    } catch {
-      continue; // today's item may not exist yet just after midnight UTC
+function newestRun<P extends Record<string, string>>(params: P) {
+  return cached(10 * 60 * 1000, async () => {
+    for (const offset of [0, 1]) {
+      let item: StacItem;
+      try {
+        item = await fetchJSON<StacItem>(`${STAC}/items/${utcDay(offset)}-ch`);
+      } catch {
+        continue; // today's item may not exist yet just after midnight UTC
+      }
+      const found = latestCompleteRun(item.assets ?? {}, params);
+      if (found) return found;
     }
-    const found = latestCompleteRun(item.assets ?? {});
-    if (found) return found;
-  }
-  throw new Error("MeteoSwiss has no complete forecast run for today or yesterday. Try again later.");
-});
+    throw new Error("MeteoSwiss has no complete forecast run for today or yesterday. Try again later.");
+  });
+}
+
+const latestRun = newestRun(PARAMS);
+const latestHourlyRun = newestRun(HOURLY_PARAMS);
 
 // One file per parameter and run; a run is replaced hourly, so keep only the last.
 const fileCache = new Map<string, Promise<Map<string, Array<[string, string]>>>>();
@@ -217,6 +239,78 @@ function loadParameter(url: string): Promise<Map<string, Array<[string, string]>
     fileCache.set(url, pending);
   }
   return pending;
+}
+
+// Hourly rows for one point: keyed by file, point and first hour, so a new run
+// or a new hour starts a fresh read. Each entry is at most 48 small values.
+const hourlyCache = new Map<string, Promise<Map<string, string>>>();
+
+/**
+ * Stream one ~30 MB hourly file and keep the values for `pointId` at the
+ * `wanted` timestamps. Reading stops once all of them have been seen, which
+ * for a time-ordered file is within the first quarter.
+ */
+export function streamPointRows(url: string, pointId: string, wanted: string[]): Promise<Map<string, string>> {
+  const key = `${url}|${pointId}|${wanted[0]}`;
+  let pending = hourlyCache.get(key);
+  if (!pending) {
+    const want = new Set(wanted);
+    const prefix = `${pointId};`;
+    pending = fetchBody(url, { headers: { Accept: "text/csv" }, timeoutMs: 60_000 }, async (response) => {
+      const found = new Map<string, string>();
+      if (!response.body) throw new Error("MeteoSwiss sent an empty hourly forecast file. Try again later.");
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder("latin1");
+      let rest = "";
+      try {
+        for (;;) {
+          const { done, value } = await reader.read();
+          rest += done ? decoder.decode() : decoder.decode(value, { stream: true });
+          const lines = rest.split("\n");
+          rest = done ? "" : (lines.pop() ?? "");
+          for (const line of lines) {
+            if (!line.startsWith(prefix)) continue;
+            const [, , date, raw] = line.split(";");
+            const time = date?.trim();
+            if (time && want.has(time)) found.set(time, (raw ?? "").trim());
+          }
+          if (done || found.size === want.size) break;
+        }
+      } finally {
+        reader.cancel().catch(() => {});
+      }
+      return found;
+    });
+    pending.catch(() => hourlyCache.delete(key));
+    if (hourlyCache.size >= 64) hourlyCache.delete(hourlyCache.keys().next().value as string);
+    hourlyCache.set(key, pending);
+  }
+  return pending;
+}
+
+/** The next `count` whole UTC hours as MeteoSwiss timestamps (YYYYMMDDHHmm), starting with the current hour. */
+export function nextHours(count: number, now: Date = new Date()): string[] {
+  const start = Math.floor(now.getTime() / 3_600_000) * 3_600_000;
+  return Array.from({ length: count }, (_, i) =>
+    new Date(start + i * 3_600_000).toISOString().slice(0, 16).replace(/[-T:]/g, "")
+  );
+}
+
+const swissClock = new Intl.DateTimeFormat("en-CA", {
+  timeZone: "Europe/Zurich",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+  hour: "2-digit",
+  minute: "2-digit",
+  hourCycle: "h23",
+});
+
+/** A UTC MeteoSwiss timestamp as Swiss local time, "YYYY-MM-DD HH:mm". */
+export function swissTime(raw: string): string {
+  const utc = Date.UTC(+raw.slice(0, 4), +raw.slice(4, 6) - 1, +raw.slice(6, 8), +raw.slice(8, 10), +raw.slice(10, 12));
+  const parts = Object.fromEntries(swissClock.formatToParts(new Date(utc)).map((p) => [p.type, p.value]));
+  return `${parts.year}-${parts.month}-${parts.day} ${parts.hour}:${parts.minute}`;
 }
 
 // ── Handler ──────────────────────────────────────────────────────────────────
@@ -256,6 +350,21 @@ async function getForecast(args: Record<string, unknown>): Promise<string> {
     );
   }
 
+  const place = {
+    name: point.name,
+    type: point.type,
+    ...(point.postcode ? { postcode: point.postcode } : {}),
+    ...(point.station ? { station: point.station } : {}),
+    height_m: point.height_m,
+    lat: point.lat,
+    lon: point.lon,
+  };
+
+  if (args.hours !== undefined && args.hours !== null) {
+    const hours = Math.min(MAX_HOURS, Math.max(1, Math.round(Number(args.hours)) || 24));
+    return hourlyForecast(point.id, point.name, place, hours, langIndex);
+  }
+
   const { run, urls } = await latestRun.get();
   const [max, min, rain, symbol] = await Promise.all([
     loadParameter(urls.max),
@@ -288,18 +397,48 @@ async function getForecast(args: Record<string, unknown>): Promise<string> {
   });
 
   return JSON.stringify({
-    location: {
-      name: point.name,
-      type: point.type,
-      ...(point.postcode ? { postcode: point.postcode } : {}),
-      ...(point.station ? { station: point.station } : {}),
-      height_m: point.height_m,
-      lat: point.lat,
-      lon: point.lon,
-    },
+    location: place,
     forecast_issued: runTime(run),
     days: forecast,
     note: "Days are Swiss local calendar days. Temperatures at 2 m above ground. The MeteoSwiss app updates more often than this open data (hourly).",
+    source: SOURCE,
+  });
+}
+
+async function hourlyForecast(
+  pointId: string,
+  pointName: string,
+  location: Record<string, unknown>,
+  hours: number,
+  langIndex: number
+): Promise<string> {
+  const { run, urls } = await latestHourlyRun.get();
+  // Always read the full 48-hour window so one download serves any `hours`.
+  const wanted = nextHours(MAX_HOURS);
+  const [temp, rain, symbol] = await Promise.all([
+    streamPointRows(urls.temp, pointId, wanted),
+    streamPointRows(urls.rain, pointId, wanted),
+    streamPointRows(urls.symbol, pointId, wanted),
+  ]);
+  const times = wanted.filter((t) => temp.has(t) || symbol.has(t)).slice(0, hours);
+  if (!times.length) {
+    throw new Error(`MeteoSwiss has no hourly forecast values for ${pointName} in the current run. Try again in an hour.`);
+  }
+
+  return JSON.stringify({
+    location,
+    forecast_issued: runTime(run),
+    hours: times.map((t) => {
+      const code = num(symbol.get(t), 0);
+      return {
+        time: swissTime(t),
+        weather: (code !== null ? WEATHER_SYMBOLS[code]?.[langIndex] : undefined) ?? null,
+        symbol_code: code,
+        temp_c: num(temp.get(t)),
+        precipitation_mm: num(rain.get(t)),
+      };
+    }),
+    note: "Times are Swiss local time. Temperature is the hourly mean at 2 m; precipitation is the total for the hour ending at that time.",
     source: SOURCE,
   });
 }
@@ -313,5 +452,7 @@ export async function handleForecast(name: string, args: Record<string, unknown>
 export function resetForecastCache(): void {
   points.clear();
   latestRun.clear();
+  latestHourlyRun.clear();
   fileCache.clear();
+  hourlyCache.clear();
 }

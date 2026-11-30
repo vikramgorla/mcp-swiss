@@ -263,12 +263,14 @@ const CONCEPTS: Array<[string, string[]]> = [
   ["wheelchair stepfree barrier", ["accessibility"]],
   // weather, water, nature
   ["forecast rain raining rainy sunny sun wind windy cold hot warm humidity temperature " +
-    "temperatures degrees", ["weather"]],
+    "temperatures degrees regen regnet regnen pluie pleut pioggia piove piovere schnee neige neve", ["weather"]],
   ["tomorrow weekend outlook umbrella later upcoming tonight prognose prognosis vorhersage wettervorhersage " +
     "wetterprognose prevision previsions meteo wetter morgen demain domani tempo " +
     "monday tuesday wednesday thursday friday saturday sunday " +
     "montag dienstag mittwoch donnerstag freitag samstag sonntag wochenende " +
-    "lundi mardi mercredi jeudi vendredi samedi dimanche", ["forecast", "weather"]],
+    "lundi mardi mercredi jeudi vendredi samedi dimanche " +
+    "hourly stündlich afternoon evening abend nachmittag soir soirée sera pomeriggio " +
+    "après-midi apres-midi beau jacket coat", ["forecast", "weather"]],
   ["now currently right live", ["current", "conditions"]],
   ["river rivers lake lakes aare rhine rhein rhone reuss limmat flood floods", ["water", "river", "hydro"]],
   ["ski skiing piste freeride offpiste", ["snow", "avalanche"]],
