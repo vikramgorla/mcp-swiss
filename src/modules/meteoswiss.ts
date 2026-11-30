@@ -11,7 +11,7 @@
  *   - get_ogd_history: measurements for a date range from historical or recent CSVs
  */
 
-import { fetchBody, fetchJSON } from "../utils/http.js";
+import { fetchJSON, fetchLatin1Text } from "../utils/http.js";
 
 const STAC_BASE = "https://data.geo.admin.ch/api/stac/v1";
 const SOURCE = "MeteoSwiss Open Government Data";
@@ -301,10 +301,8 @@ function findAsset(assets: NamedAsset[], pattern: RegExp): NamedAsset | undefine
 }
 
 async function fetchCsv(url: string): Promise<string> {
-  // MeteoSwiss CSV assets are ISO-8859-1; response.text() would decode them as UTF-8.
-  return fetchBody(url, { headers: { Accept: "text/csv,text/plain,*/*" } }, async (response) =>
-    Buffer.from(new Uint8Array(await response.arrayBuffer())).toString("latin1")
-  );
+  // MeteoSwiss CSV assets are ISO-8859-1.
+  return fetchLatin1Text(url, { headers: { Accept: "text/csv,text/plain,*/*" } });
 }
 
 function parseSemicolonCsv(text: string): Record<string, string>[] {

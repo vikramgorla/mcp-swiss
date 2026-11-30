@@ -155,6 +155,17 @@ export async function fetchText(url: string, options?: HttpOptions): Promise<str
   return fetchBody(url, options, (response) => response.text());
 }
 
+/**
+ * Same retry budget as fetchText, for upstreams that serve ISO-8859-1 (the
+ * MeteoSwiss CSV files): response.text() would decode them as UTF-8 and turn
+ * every umlaut into a replacement character.
+ */
+export async function fetchLatin1Text(url: string, options?: HttpOptions): Promise<string> {
+  return fetchBody(url, options, async (response) =>
+    Buffer.from(new Uint8Array(await response.arrayBuffer())).toString("latin1")
+  );
+}
+
 export function buildUrl(base: string, params: Record<string, string | number | boolean | undefined>): string {
   const url = new URL(base);
   for (const [key, value] of Object.entries(params)) {
