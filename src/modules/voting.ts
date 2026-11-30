@@ -1,6 +1,14 @@
 import { fetchText } from "../utils/http.js";
 import { cached } from "../utils/cache.js";
-import { clearVoteInfoCache, getVoteDay, VOTEINFO_DATA_URL, type FeedResult } from "./voteinfo.js";
+import { swissToday } from "../utils/date.js";
+import {
+  clearVoteInfoCache,
+  getVoteDay,
+  listVoteDays,
+  VOTEINFO_DATA_URL,
+  type DayVote,
+  type FeedResult,
+} from "./voteinfo.js";
 
 /**
  * Federal popular votes from the Federal Statistical Office (BFS): every
@@ -267,6 +275,18 @@ export const votingTools = [
       },
     },
   },
+  {
+    name: "get_live_vote_results",
+    description:
+      "Today's or the next Swiss voting Sunday: what is on the ballot and, while votes are counted, the live national and canton results. For past votes use get_voting_results.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        date: { type: "string", description: "Vote day, YYYY-MM-DD (default: today, else the next one, else the latest)" },
+        lang: LANG_PARAM,
+      },
+    },
+  },
 ];
 
 // ── Municipality results (VoteInfo vote-day files, 1981 onwards) ──────────────
@@ -313,6 +333,92 @@ async function municipalityResult(voteId: number, date: string, query: string): 
   if (!vote) return { note: `Municipality results are available for votes since June 1981; none for ${date}.` };
   const m = pickMunicipality(vote.municipalities, query);
   return { municipality: { name: m.name, canton: m.canton, ...areaResult(m.result) } };
+}
+
+// ── Live vote day ─────────────────────────────────────────────────────────────
+
+type DayStatus = "not_started" | "counting" | "complete";
+
+/** Half cantons count 0.5, so a tally with a missing part is not a tally yet. */
+function tally(full?: number | null, half?: number | null): number | null {
+  return typeof full === "number" && typeof half === "number" ? full + half / 2 : null;
+}
+
+function liveVote(v: DayVote, lang: Lang) {
+  const counted = v.cantons.filter((c) => c.result.gebietAusgezaehlt === true).length;
+  const started = v.result.jaStimmenAbsolut != null || counted > 0;
+  const status: DayStatus = v.finished ? "complete" : started ? "counting" : "not_started";
+  return {
+    id: v.id,
+    title: v.titles[lang] || v.titles.de || "Unknown",
+    status,
+    accepted: v.accepted,
+    ...(v.provisional ? { provisional: true as const } : {}),
+    yes_percent: round(v.result.jaStimmenInProzent ?? null),
+    yes_count: v.result.jaStimmenAbsolut ?? null,
+    no_count: v.result.neinStimmenAbsolut ?? null,
+    turnout_percent: round(v.result.stimmbeteiligungInProzent ?? null),
+    cantonal_majority_required: v.cantonalMajorityRequired,
+    cantons_yes: tally(v.staende.jaStaendeGanz, v.staende.jaStaendeHalb),
+    cantons_no: tally(v.staende.neinStaendeGanz, v.staende.neinStaendeHalb),
+    cantons_counted: counted,
+    cantons_total: v.cantons.length,
+    ...(v.mainVoteId ? { main_vote_id: v.mainVoteId } : {}),
+    ...(status === "not_started"
+      ? {}
+      : {
+          cantons: v.cantons.map((c) => ({
+            canton: c.name,
+            counted: c.result.gebietAusgezaehlt === true,
+            yes_percent: round(c.result.jaStimmenInProzent ?? null),
+          })),
+        }),
+  };
+}
+
+/** Today's vote day, else the next one, else the most recent. */
+export function pickVoteDay(days: string[], today: string): string | undefined {
+  return days.find((d) => d >= today) ?? days[days.length - 1];
+}
+
+export async function handleGetLiveVoteResults(params: { date?: string; lang?: string }): Promise<string> {
+  const lang = normaliseLang(params.lang);
+  const days = await listVoteDays();
+  const today = swissToday();
+  const asked = typeof params.date === "string" ? params.date.trim() : "";
+  if (asked && !/^\d{4}-\d{2}-\d{2}$/.test(asked)) throw new Error("date must be YYYY-MM-DD, e.g. 2026-11-29.");
+  const date = asked || pickVoteDay(days, today);
+  const day = date ? await getVoteDay(date) : undefined;
+  if (!date || !day) {
+    const recent = days.slice(-4).join(", ");
+    throw new Error(
+      `No vote-day file for ${asked}. Recent and upcoming vote days: ${recent}. For older votes use get_voting_results or search_votes.`
+    );
+  }
+
+  const votes = day.votes.map((v) => liveVote(v, lang));
+  const status: DayStatus = votes.every((v) => v.status === "complete")
+    ? "complete"
+    : votes.every((v) => v.status === "not_started")
+      ? "not_started"
+      : "counting";
+  const next = days.find((d) => d > date);
+  const previous = [...days].reverse().find((d) => d < date);
+
+  return JSON.stringify({
+    vote_day: date,
+    status,
+    ...(next ? { next_vote_day: next } : {}),
+    ...(previous ? { previous_vote_day: previous } : {}),
+    ...(date < today && !next
+      ? { hint: "No upcoming vote day is published yet; the Federal Chancellery lists it a few weeks ahead." }
+      : {}),
+    count: votes.length,
+    votes,
+    data_timestamp: day.dataTimestamp,
+    source: "VoteInfo vote-day file (Federal Chancellery, BFS); updated every few minutes on a voting Sunday",
+    data_url: VOTEINFO_DATA_URL,
+  });
 }
 
 // ── Handlers ──────────────────────────────────────────────────────────────────
@@ -471,6 +577,8 @@ export async function handleVoting(name: string, args: Record<string, unknown>):
       return handleSearchVotes(args as { query: string; limit?: number; lang?: string });
     case "get_vote_details":
       return handleGetVoteDetails(args as { id?: number; vote_title?: string; date?: string; municipality?: string; lang?: string });
+    case "get_live_vote_results":
+      return handleGetLiveVoteResults(args as { date?: string; lang?: string });
     default:
       throw new Error(`Unknown voting tool: ${name}`);
   }

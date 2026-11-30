@@ -106,6 +106,10 @@ export const DISCOVERY_QUERIES: Record<string, string[]> = {
     "results of the last referendum", "outcome of the last national ballot", "how did Switzerland vote last Sunday",
     "Abstimmungsresultate November 2026", "popular votes in 1992",
   ],
+  get_live_vote_results: [
+    "live vote count today", "what are we voting on next", "Hochrechnung Abstimmungssonntag",
+    "how many cantons have counted so far", "next federal vote date",
+  ],
   search_votes: ["find the referendum about pensions", "search popular votes by title", "did the initiative on fighter jets pass",
     "was the minaret ban approved", "Ständemehr Konzernverantwortungsinitiative"],
   get_vote_details: [

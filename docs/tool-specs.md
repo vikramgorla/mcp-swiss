@@ -23,7 +23,7 @@
 - [SNB Exchange Rates Module (3 tools)](#snb-exchange-rates)
 - [Recycling / Waste Collection Module (3 tools)](#recycling--waste-collection)
 - [Swiss News Module (2 tools)](#swiss-news)
-- [Voting Module (3 tools)](#voting)
+- [Voting Module (4 tools)](#voting)
 - [Dams & Reservoirs Module (3 tools)](#dams--reservoirs)
 - [Hiking / Trail Closures Module (2 tools)](#hiking--trail-closures)
 - [Real Estate Module (3 tools)](#real-estate)
@@ -2337,6 +2337,44 @@ At least one of `id`, `vote_title` or `date` is required. When several votes mat
 
 - With `municipality`, the response adds `{ "name": "Aigle", "canton": "Vaud", "counted": true, "accepted": true, "yes_percent": 54.02, "yes_count": 1170, "no_count": 996, "turnout_percent": 41.87, "eligible_voters": 5433 }`. It comes from the VoteInfo vote-day file for that date (Federal Chancellery and BFS, [opendata.swiss](https://opendata.swiss/en/dataset/echtzeitdaten-am-abstimmungstag-zu-eidgenoessischen-abstimmungsvorlagen), one 2–4 MB JSON per vote day since 14 June 1981, listed via the CKAN API). Names match without accents or case, an exact name wins, then a unique prefix; an ambiguous name ("Buchs") lists the choices. Municipalities are named as they were on the vote day, so merged ones appear under their old name. Only a slim copy of the last six vote days is cached.
 - For 102 votes between 1960 and 1981 BFS lists some cantons twice; the tool keeps one row per canton, the variant that adds up to the national result. If neither does, a `note` says to trust `national`.
+
+---
+
+### `get_live_vote_results`
+
+Today's or the next federal voting Sunday from the VoteInfo vote-day file: what is on the ballot and, while the cantons count, the live national and canton results. The file is republished every few minutes on a voting Sunday and cached for one minute (six hours for past days). For past votes, `get_voting_results` and `get_vote_details` are the better fit.
+
+### Input
+
+| Parameter | Type | Required | Description |
+|-----------|------|----------|-------------|
+| date | string | ❌ | Vote day, `YYYY-MM-DD`. Default: today's vote day, else the next published one, else the most recent |
+| lang | string | ❌ | Title language: `en` (default), `de`, `fr`, `it` or `rm` |
+
+### Output
+
+```json
+{
+  "vote_day": "2026-11-29",
+  "status": "counting",
+  "previous_vote_day": "2026-09-27",
+  "count": 4,
+  "votes": [
+    {
+      "id": 6930, "title": "Amendment to the War Materiel Act", "status": "counting", "accepted": null,
+      "yes_percent": 54.1, "yes_count": 1201544, "no_count": 1020876, "turnout_percent": 47.9,
+      "cantonal_majority_required": false, "cantons_yes": 14, "cantons_no": 3, "cantons_counted": 18, "cantons_total": 26,
+      "cantons": [ { "canton": "Zürich", "counted": true, "yes_percent": 54.09 } ]
+    }
+  ],
+  "data_timestamp": "2026-11-29T15:25:57",
+  "source": "VoteInfo vote-day file (Federal Chancellery, BFS); updated every few minutes on a voting Sunday"
+}
+```
+
+- `status` per vote and for the day: `not_started` (the ballot is known, nothing counted yet; no `cantons` list), `counting`, or `complete`. `accepted` is `null` until the vote is decided; `provisional` stays `true` until the official result.
+- `next_vote_day` and `previous_vote_day` name the neighbouring vote days. The Federal Chancellery lists an upcoming vote day a few weeks ahead; until then, the default is the most recent day and a `hint` says so.
+- `main_vote_id` links a counter-proposal or tie-break question to its initiative.
 
 ---
 

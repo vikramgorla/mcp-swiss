@@ -296,6 +296,7 @@ const CONCEPTS: Array<[string, string[]]> = [
     "abstimmungsresultate volksabstimmung votation votations votazione votazioni rejected accepted approve approved passed pass abgestimmt stimmte stimmten " +
     "angenommen abgelehnt ständemehr staendemehr stimmbeteiligung yes",
     ["vote", "voting", "popular"]],
+  ["hochrechnung abstimmungssonntag abstimmungstag tally projection ballot", ["live", "vote"]],
   ["election elections", ["voting", "parliament"]],
   ["money currency currencies chf franc francs dollar dollars euro euros usd eur gbp pound jpy yen " +
     "convert conversion", ["exchange", "snb"]],
