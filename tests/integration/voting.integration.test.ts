@@ -40,6 +40,14 @@ describe("voting (live BFS federal vote exports)", () => {
     expect(JSON.stringify(result).length).toBeLessThan(50_000);
   }, 130000);
 
+  it("gives one municipality's result from the VoteInfo vote-day file", async () => {
+    const found = await call("search_votes", { query: "neuer Kampfflugzeuge" });
+    const result = await call("get_vote_details", { id: found.votes[0].id, municipality: "Aigle" });
+    expect(result.municipality).toMatchObject({ name: "Aigle", canton: "Vaud", counted: true });
+    expect(result.municipality.yes_count + result.municipality.no_count).toBeGreaterThan(1000);
+    expect(result.municipality.yes_percent).toBeGreaterThan(0);
+  }, 130000);
+
   it("keeps the 50-vote list under the response limit", async () => {
     const raw = await handleVoting("get_voting_results", { limit: 50 });
     expect(raw.length).toBeLessThan(50_000);

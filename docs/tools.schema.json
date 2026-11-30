@@ -1282,7 +1282,7 @@
     },
     {
       "name": "get_vote_details",
-      "description": "One national popular vote in detail: totals, type, themes and the result in each of the 26 cantons. Give id from search_votes, or vote_title and/or date.",
+      "description": "One national popular vote in detail: totals, type, themes and the result in each of the 26 cantons, or in one municipality. Give id from search_votes, or vote_title and/or date.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -1297,6 +1297,10 @@
           "date": {
             "type": "string",
             "description": "Vote date, YYYY-MM-DD"
+          },
+          "municipality": {
+            "type": "string",
+            "description": "Municipality (Gemeinde) name, e.g. \"Aigle\" or \"Buchs (SG)\": adds its result (votes since June 1981)"
           },
           "lang": {
             "type": "string",
