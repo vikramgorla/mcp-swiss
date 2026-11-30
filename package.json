@@ -1,6 +1,6 @@
 {
   "name": "mcp-swiss",
-  "version": "0.12.0",
+  "version": "0.13.0",
   "description": "Swiss open data MCP server — 95 tools across 27 modules. Zero API keys.",
   "main": "dist/index.js",
   "bin": {
