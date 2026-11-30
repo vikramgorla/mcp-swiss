@@ -48,6 +48,18 @@ describe("voting (live BFS federal vote exports)", () => {
     expect(result.municipality.yes_percent).toBeGreaterThan(0);
   }, 130000);
 
+  it("reports the current or latest vote day from the live VoteInfo feed", async () => {
+    const result = await call("get_live_vote_results", {});
+    expect(result.vote_day).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(["not_started", "counting", "complete"]).toContain(result.status);
+    expect(result.votes.length).toBeGreaterThan(0);
+    for (const vote of result.votes) {
+      expect(vote.title.length).toBeGreaterThan(5);
+      if (vote.status === "complete") expect(vote.cantons_counted).toBe(26);
+    }
+    expect(JSON.stringify(result).length).toBeLessThan(50_000);
+  }, 130000);
+
   it("keeps the 50-vote list under the response limit", async () => {
     const raw = await handleVoting("get_voting_results", { limit: 50 });
     expect(raw.length).toBeLessThan(50_000);

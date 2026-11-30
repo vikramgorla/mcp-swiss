@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { USER_AGENT } from "../../src/utils/http.js";
-import { clearVotingCache, handleVoting, parseCsv, votingTools } from "../../src/modules/voting.js";
+import { clearVotingCache, handleVoting, parseCsv, pickVoteDay, votingTools } from "../../src/modules/voting.js";
 import { mockCantonCsv, mockMetaCsv, mockNationalCsv, mockVoteDay, mockVoteInfoPackage } from "../fixtures/voting.js";
 import { resourceDate } from "../../src/modules/voteinfo.js";
 
@@ -47,8 +47,13 @@ afterEach(() => {
 });
 
 describe("votingTools definitions", () => {
-  it("exports the three tools with short, national descriptions", () => {
-    expect(votingTools.map((t) => t.name)).toEqual(["get_voting_results", "search_votes", "get_vote_details"]);
+  it("exports the four tools with short, national descriptions", () => {
+    expect(votingTools.map((t) => t.name)).toEqual([
+      "get_voting_results",
+      "search_votes",
+      "get_vote_details",
+      "get_live_vote_results",
+    ]);
     for (const tool of votingTools) {
       expect(tool.description.length).toBeLessThanOrEqual(300);
       expect(tool.description).not.toMatch(/Basel/);
@@ -251,6 +256,68 @@ describe("get_vote_details", () => {
   it("stays well under the 50K response limit", async () => {
     const raw = await handleVoting("get_vote_details", { id: 6930 });
     expect(raw.length).toBeLessThan(10_000);
+  });
+});
+
+describe("get_live_vote_results", () => {
+  const DAY_URL = "sd-t-17-02-20261129-eidgAbstimmung.json";
+
+  /** The real 2026-11-29 file, rewound to mid-afternoon or to the morning. */
+  function dayAt(stage: "counting" | "morning") {
+    const day = structuredClone(mockVoteDay) as typeof mockVoteDay;
+    const vote = day.schweiz.vorlagen[0] as Record<string, unknown> & { kantone: Array<{ resultat: Record<string, unknown> }> };
+    vote.vorlageBeendet = false;
+    vote.vorlageAngenommen = null;
+    vote.kantone.forEach((k, i) => {
+      if (stage === "morning" || i > 0) k.resultat = { gebietAusgezaehlt: false };
+    });
+    if (stage === "morning") vote.resultat = { gebietAusgezaehlt: false };
+    return JSON.stringify(day);
+  }
+
+  it("picks today's vote day, else the next one, else the latest", () => {
+    const days = ["2026-09-27", "2026-11-29", "2027-03-07"];
+    expect(pickVoteDay(days, "2026-11-29")).toBe("2026-11-29");
+    expect(pickVoteDay(days, "2026-11-30")).toBe("2027-03-07");
+    expect(pickVoteDay(days, "2027-04-01")).toBe("2027-03-07");
+  });
+
+  it("reports a finished vote day with the national result and every canton", async () => {
+    const result = await call("get_live_vote_results", { date: "2026-11-29" });
+    expect(result).toMatchObject({ vote_day: "2026-11-29", status: "complete", previous_vote_day: "2026-09-27", count: 1 });
+    expect(result.votes[0]).toMatchObject({
+      id: 6930,
+      title: "Amendment to the War Materiel Act",
+      status: "complete",
+      accepted: true,
+      provisional: true,
+      yes_percent: 54.29,
+      cantonal_majority_required: false,
+      cantons_counted: 3,
+      cantons_total: 3,
+    });
+    expect(result.votes[0].cantons[0]).toEqual({ canton: "Zürich", counted: true, yes_percent: 54.09 });
+    expect(result.source).toMatch(/VoteInfo/);
+  });
+
+  it("shows the count in progress on a voting Sunday", async () => {
+    installFetch((url) => (url.endsWith(DAY_URL) ? { body: dayAt("counting") } : undefined));
+    const vote = (await call("get_live_vote_results", { date: "2026-11-29" })).votes[0];
+    expect(vote).toMatchObject({ status: "counting", accepted: null, cantons_counted: 1, cantons_total: 3 });
+    expect(vote.cantons.map((c: { counted: boolean }) => c.counted)).toEqual([true, false, false]);
+  });
+
+  it("lists what is on the ballot before counting starts, without empty canton rows", async () => {
+    installFetch((url) => (url.endsWith(DAY_URL) ? { body: dayAt("morning") } : undefined));
+    const result = await call("get_live_vote_results", { date: "2026-11-29", lang: "fr" });
+    expect(result.status).toBe("not_started");
+    expect(result.votes[0].title).toMatch(/matériel de guerre/);
+    expect(result.votes[0].cantons).toBeUndefined();
+  });
+
+  it("names the available days for a date without a file, and rejects a malformed date", async () => {
+    await expect(call("get_live_vote_results", { date: "2026-12-06" })).rejects.toThrow(/No vote-day file for 2026-12-06.*2026-11-29/);
+    await expect(call("get_live_vote_results", { date: "29.11.2026" })).rejects.toThrow(/YYYY-MM-DD/);
   });
 });
 

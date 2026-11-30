@@ -1317,6 +1317,30 @@
       }
     },
     {
+      "name": "get_live_vote_results",
+      "description": "Today's or the next Swiss voting Sunday: what is on the ballot and, while votes are counted, the live national and canton results. For past votes use get_voting_results.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "description": "Vote day, YYYY-MM-DD (default: today, else the next one, else the latest)"
+          },
+          "lang": {
+            "type": "string",
+            "enum": [
+              "en",
+              "de",
+              "fr",
+              "it",
+              "rm"
+            ],
+            "description": "Title language: en (default), de, fr, it or rm"
+          }
+        }
+      }
+    },
+    {
       "name": "search_dams",
       "description": "Search federally supervised dams by dam or reservoir name (SFOE)",
       "inputSchema": {
