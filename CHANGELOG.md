@@ -9,6 +9,8 @@ Versioning: [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ## [Unreleased]
 
+## [0.13.0] - 2026-11-30
+
 The voting tools now answer for the whole of Switzerland instead of Basel-Stadt. If you relied on `get_vote_details` returning Basel-Stadt's districts (Basel, Riehen, Bettingen), it now returns the 26 cantons instead; see Changed below.
 
 ### Changed
