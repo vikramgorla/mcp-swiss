@@ -1,4 +1,4 @@
-import { fetchBody, fetchJSON } from "../utils/http.js";
+import { fetchBody, fetchJSON, fetchLatin1Text } from "../utils/http.js";
 import { cached } from "../utils/cache.js";
 import { WEATHER_SYMBOLS } from "./weather-symbols.js";
 
@@ -79,17 +79,13 @@ interface ForecastPoint {
 
 const POINT_TYPES: Record<string, ForecastPoint["type"]> = { "1": "station", "2": "postcode", "3": "mountain" };
 
-function latin1(response: Response): Promise<string> {
-  return response.arrayBuffer().then((buf) => Buffer.from(new Uint8Array(buf)).toString("latin1"));
-}
-
 function splitCsvLine(line: string): string[] {
   // The point file has no quoted fields; the parameter file does, but we don't read it.
   return line.split(";").map((cell) => cell.trim());
 }
 
 const points = cached(24 * 60 * 60 * 1000, async (): Promise<ForecastPoint[]> => {
-  const text = await fetchBody(POINTS_URL, { headers: { Accept: "text/csv" } }, latin1);
+  const text = await fetchLatin1Text(POINTS_URL, { headers: { Accept: "text/csv" } });
   const [header, ...rows] = text.split(/\r?\n/).filter((line) => line.trim());
   const cols = splitCsvLine(header);
   const at = (name: string) => cols.indexOf(name);
@@ -224,7 +220,7 @@ const fileCache = new Map<string, Promise<Map<string, Array<[string, string]>>>>
 function loadParameter(url: string): Promise<Map<string, Array<[string, string]>>> {
   let pending = fileCache.get(url);
   if (!pending) {
-    pending = fetchBody(url, { headers: { Accept: "text/csv" } }, latin1).then((text) => {
+    pending = fetchLatin1Text(url, { headers: { Accept: "text/csv" } }).then((text) => {
       const byPoint = new Map<string, Array<[string, string]>>();
       for (const line of text.split(/\r?\n/).slice(1)) {
         const [id, , date, value] = line.split(";");
