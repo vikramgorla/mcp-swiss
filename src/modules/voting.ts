@@ -1,5 +1,6 @@
 import { fetchText } from "../utils/http.js";
 import { cached } from "../utils/cache.js";
+import { clearVoteInfoCache, getVoteDay, VOTEINFO_DATA_URL, type FeedResult } from "./voteinfo.js";
 
 /**
  * Federal popular votes from the Federal Statistical Office (BFS): every
@@ -122,6 +123,7 @@ export function clearVotingCache(): void {
   national.clear();
   canton.clear();
   meta.clear();
+  clearVoteInfoCache();
 }
 
 // ── Row helpers ───────────────────────────────────────────────────────────────
@@ -253,18 +255,65 @@ export const votingTools = [
   {
     name: "get_vote_details",
     description:
-      "One national popular vote in detail: totals, type, themes and the result in each of the 26 cantons. Give id from search_votes, or vote_title and/or date.",
+      "One national popular vote in detail: totals, type, themes and the result in each of the 26 cantons, or in one municipality. Give id from search_votes, or vote_title and/or date.",
     inputSchema: {
       type: "object",
       properties: {
         id: { type: "number", description: "Vote id from search_votes or get_voting_results" },
         vote_title: { type: "string", description: "Partial title, e.g. CO2-Gesetz" },
         date: { type: "string", description: "Vote date, YYYY-MM-DD" },
+        municipality: { type: "string", description: 'Municipality (Gemeinde) name, e.g. "Aigle" or "Buchs (SG)": adds its result (votes since June 1981)' },
         lang: LANG_PARAM,
       },
     },
   },
 ];
+
+// ── Municipality results (VoteInfo vote-day files, 1981 onwards) ──────────────
+
+function areaResult(r: FeedResult) {
+  const yes = r.jaStimmenInProzent ?? null;
+  return {
+    counted: r.gebietAusgezaehlt === true,
+    accepted: yes === null ? null : yes > 50,
+    yes_percent: round(yes),
+    yes_count: r.jaStimmenAbsolut ?? null,
+    no_count: r.neinStimmenAbsolut ?? null,
+    turnout_percent: round(r.stimmbeteiligungInProzent ?? null),
+    eligible_voters: r.anzahlStimmberechtigte ?? null,
+  };
+}
+
+/** Exact name first (accents and case ignored), then a unique prefix such as "Buchs (S". */
+export function pickMunicipality<T extends { name: string }>(all: T[], query: string): T {
+  const q = fold(query.trim());
+  const exact = all.filter((m) => fold(m.name) === q);
+  if (exact.length === 1) return exact[0];
+  const prefix = all.filter((m) => fold(m.name).startsWith(q));
+  if (prefix.length === 1) return prefix[0];
+  const candidates = (prefix.length ? prefix : all.filter((m) => fold(m.name).includes(q))).map((m) => m.name);
+  if (candidates.length) {
+    throw new Error(
+      `Several municipalities match "${query}": ${candidates.slice(0, 8).join(", ")}${candidates.length > 8 ? ", …" : ""}. Repeat with the full name.`
+    );
+  }
+  throw new Error(
+    `No municipality named "${query}" in this vote's results. Use the official municipality name (e.g. "Buchs (AG)"); municipalities that merged since are listed under their name at the time.`
+  );
+}
+
+interface LocalResult {
+  municipality?: { name: string; canton: string } & ReturnType<typeof areaResult>;
+  note?: string;
+}
+
+async function municipalityResult(voteId: number, date: string, query: string): Promise<LocalResult> {
+  const day = await getVoteDay(date);
+  const vote = day?.votes.find((v) => v.id === voteId);
+  if (!vote) return { note: `Municipality results are available for votes since June 1981; none for ${date}.` };
+  const m = pickMunicipality(vote.municipalities, query);
+  return { municipality: { name: m.name, canton: m.canton, ...areaResult(m.result) } };
+}
 
 // ── Handlers ──────────────────────────────────────────────────────────────────
 
@@ -322,6 +371,7 @@ export async function handleGetVoteDetails(params: {
   id?: number;
   vote_title?: string;
   date?: string;
+  municipality?: string;
   lang?: string;
 }): Promise<string> {
   const needle = typeof params.vote_title === "string" ? fold(params.vote_title.trim()) : "";
@@ -365,7 +415,13 @@ export async function handleGetVoteDetails(params: {
 
   const row = matched[0];
   const id = row.vorlage_id;
-  const [metaRows, cantonRows] = await Promise.all([meta.get(), canton.get()]);
+  const town = typeof params.municipality === "string" ? params.municipality.trim() : "";
+  if (town.length > MAX_QUERY_LENGTH) throw new Error(`municipality is too long (max ${MAX_QUERY_LENGTH} characters).`);
+  const [metaRows, cantonRows, local] = await Promise.all([
+    meta.get(),
+    canton.get(),
+    town ? municipalityResult(Number(id), row.urnengang_datum, town) : Promise.resolve<LocalResult>({}),
+  ]);
 
   const metaRow = metaRows.find((m) => m.vorlage_id === id);
   const metaText = (key: string) => metaRow?.[`${key}_${lang}`]?.trim() || metaRow?.[`${key}_de`]?.trim() || undefined;
@@ -387,9 +443,9 @@ export async function handleGetVoteDetails(params: {
       eligible_voters: num(c.stimmberechtigte),
     }));
 
-  let note: string | undefined;
-  if (cantons.length === 0) note = "No per-canton figures for this vote: the BFS canton series starts in 1866.";
-  else if (!reconciled) note = "The BFS canton rows for this vote don't add up to the national totals; trust `national`.";
+  let note = local.note;
+  if (!note && cantons.length === 0) note = "No per-canton figures for this vote: the BFS canton series starts in 1866.";
+  else if (!note && !reconciled) note = "The BFS canton rows for this vote don't add up to the national totals; trust `national`.";
 
   return JSON.stringify({
     id: Number(id),
@@ -398,11 +454,12 @@ export async function handleGetVoteDetails(params: {
     type: metaText("typ_bfs_name"),
     themes,
     national: toNationalVote(row, lang),
+    ...(local.municipality ? { municipality: local.municipality } : {}),
     cantons,
     ...(note ? { note } : {}),
     as_of: asOf(rows),
-    source: SOURCE,
-    data_url: DATA_URL,
+    source: local.municipality ? `${SOURCE}; municipality: VoteInfo vote-day file (Federal Chancellery, BFS)` : SOURCE,
+    data_url: local.municipality ? VOTEINFO_DATA_URL : DATA_URL,
   });
 }
 
@@ -413,7 +470,7 @@ export async function handleVoting(name: string, args: Record<string, unknown>):
     case "search_votes":
       return handleSearchVotes(args as { query: string; limit?: number; lang?: string });
     case "get_vote_details":
-      return handleGetVoteDetails(args as { id?: number; vote_title?: string; date?: string; lang?: string });
+      return handleGetVoteDetails(args as { id?: number; vote_title?: string; date?: string; municipality?: string; lang?: string });
     default:
       throw new Error(`Unknown voting tool: ${name}`);
   }

@@ -78,3 +78,217 @@ export const mockMetaCsv = [
   "3050,3,\"Volksinitiative\",\"Initiative populaire\",\"Iniziativa popolare\",\"Popular initiative\",1031,3,1030,\"Migrations- und Integrationspolitik\",\"Politique en matière de migration et d’intégration\",\"Politica migratoria e politica d’integrazione\",\"Politica da migraziun e d'integraziun\",\"Migration and integration policy\",424,3,420,\"Beschäftigungspolitik\",\"Politique de l’emploi\",\"Politica dell’occupazione\",\"Politica d'occupaziun\",\"Employment policy\",,,,,,,,",
   "",
 ].join("\n");
+
+// VoteInfo: the opendata.swiss dataset listing, trimmed to three vote days (one old BFS DAM asset).
+export const mockVoteInfoPackage = {
+  "success": true,
+  "result": {
+    "name": "echtzeitdaten-am-abstimmungstag-zu-eidgenoessischen-abstimmungsvorlagen",
+    "resources": [
+      {
+        "title": {
+          "de": "Volksabstimmung vom 29.11.2026– Eidgenössische Vorlagen",
+          "fr": "Votation populaire du 29.11.2026– objets fédéraux",
+          "it": "Votazione popolare del 29.11.2026– oggetti federali",
+          "en": "Popular vote on 29.11.2026– federal proposals"
+        },
+        "download_url": "https://ogd-static.voteinfo-app.ch/v1/ogd/sd-t-17-02-20261129-eidgAbstimmung.json",
+        "format": "JSON"
+      },
+      {
+        "title": {
+          "de": "Volksabstimmung vom 27.09.2026– Eidgenössische Vorlagen",
+          "fr": "Votation populaire du 27.09.2026– objets fédéraux",
+          "it": "Votazione popolare del 27.09.2026– oggetti federali",
+          "en": "Popular vote on 27.09.2026– federal proposals"
+        },
+        "download_url": "https://ogd-static.voteinfo-app.ch/v1/ogd/sd-t-17-02-20260927-eidgAbstimmung.json",
+        "format": "JSON"
+      },
+      {
+        "title": {
+          "de": "Volksabstimmung vom 14.06.1981– Eidgenössische Vorlagen",
+          "fr": "Votation populaire du 14.06.1981– objets fédéraux",
+          "it": "Votazione popolare del 14.06.1981– oggetti federali",
+          "en": "Popular vote on 14.06.1981– federal proposals"
+        },
+        "download_url": "https://dam-api.bfs.admin.ch/hub/api/dam/assets/7686199/master",
+        "format": "JSON"
+      }
+    ]
+  }
+};
+
+// VoteInfo vote-day file for 2026-11-29, trimmed to vote 6930, three cantons and four municipalities.
+export const mockVoteDay = {
+  "abstimmtag": "20261129",
+  "timestamp": "2026-11-29T15:25:57",
+  "schweiz": {
+    "vorlagen": [
+      {
+        "vorlagenId": 6930,
+        "reihenfolgeAnzeige": 6930,
+        "vorlagenTitel": [
+          {
+            "langKey": "de",
+            "text": "Änderung des Bundesgesetzes über das Kriegsmaterial (KMG)"
+          },
+          {
+            "langKey": "fr",
+            "text": "Modification de la loi fédérale sur le matériel de guerre (LFMG)"
+          },
+          {
+            "langKey": "it",
+            "text": "Modifica della legge federale sul materiale bellico (LMB)"
+          },
+          {
+            "langKey": "rm",
+            "text": "Lescha federala davart il material da guerra (LMG)"
+          },
+          {
+            "langKey": "en",
+            "text": "Amendment to the War Materiel Act"
+          }
+        ],
+        "vorlageBeendet": true,
+        "provisorisch": true,
+        "vorlageAngenommen": true,
+        "vorlagenArtId": 2,
+        "hauptvorlagenId": null,
+        "reserveInfoText": null,
+        "doppeltesMehr": false,
+        "staende": {
+          "jaStaendeGanz": 16,
+          "neinStaendeGanz": 4,
+          "anzahlStaendeGanz": 20,
+          "jaStaendeHalb": 5,
+          "neinStaendeHalb": 1,
+          "anzahlStaendeHalb": 6
+        },
+        "resultat": {
+          "gebietAusgezaehlt": true,
+          "jaStimmenInProzent": 54.289165131,
+          "jaStimmenAbsolut": 1439715,
+          "neinStimmenAbsolut": 1212223,
+          "stimmbeteiligungInProzent": 48.03214629,
+          "eingelegteStimmzettel": 2730274,
+          "anzahlStimmberechtigte": 5684264,
+          "gueltigeStimmen": 2651938
+        },
+        "kantone": [
+          {
+            "geoLevelnummer": "1",
+            "geoLevelname": "Zürich",
+            "resultat": {
+              "vorlageBeendet": true,
+              "gebietAusgezaehlt": true,
+              "jaStimmenInProzent": 54.089821446,
+              "jaStimmenAbsolut": 250464,
+              "neinStimmenAbsolut": 212588,
+              "stimmbeteiligungInProzent": 48.101076768,
+              "eingelegteStimmzettel": 473431,
+              "anzahlStimmberechtigte": 984242,
+              "gueltigeStimmen": 463052
+            },
+            "gemeinden": [
+              {
+                "geoLevelnummer": "83",
+                "geoLevelname": "Buchs (ZH)",
+                "geoLevelParentnummer": "104",
+                "resultat": {
+                  "gebietAusgezaehlt": true,
+                  "jaStimmenInProzent": 60.764099454,
+                  "jaStimmenAbsolut": 1002,
+                  "neinStimmenAbsolut": 647,
+                  "stimmbeteiligungInProzent": 43.060860708,
+                  "eingelegteStimmzettel": 1691,
+                  "anzahlStimmberechtigte": 3927,
+                  "gueltigeStimmen": 1649
+                }
+              },
+              {
+                "geoLevelnummer": "261",
+                "geoLevelname": "Zürich",
+                "geoLevelParentnummer": "112",
+                "resultat": {
+                  "gebietAusgezaehlt": true,
+                  "jaStimmenInProzent": 41.42687761,
+                  "jaStimmenAbsolut": 46819,
+                  "neinStimmenAbsolut": 66197,
+                  "stimmbeteiligungInProzent": 48.396235918,
+                  "eingelegteStimmzettel": 115305,
+                  "anzahlStimmberechtigte": 238252,
+                  "gueltigeStimmen": 113016
+                }
+              }
+            ]
+          },
+          {
+            "geoLevelnummer": "17",
+            "geoLevelname": "St. Gallen",
+            "resultat": {
+              "vorlageBeendet": true,
+              "gebietAusgezaehlt": true,
+              "jaStimmenInProzent": 60.411602865,
+              "jaStimmenAbsolut": 94198,
+              "neinStimmenAbsolut": 61729,
+              "stimmbeteiligungInProzent": 47.372639696,
+              "eingelegteStimmzettel": 158984,
+              "anzahlStimmberechtigte": 335603,
+              "gueltigeStimmen": 155927
+            },
+            "gemeinden": [
+              {
+                "geoLevelnummer": "3271",
+                "geoLevelname": "Buchs (SG)",
+                "geoLevelParentnummer": "1724",
+                "resultat": {
+                  "gebietAusgezaehlt": true,
+                  "jaStimmenInProzent": 58.228755826,
+                  "jaStimmenAbsolut": 1624,
+                  "neinStimmenAbsolut": 1165,
+                  "stimmbeteiligungInProzent": 44.474097331,
+                  "eingelegteStimmzettel": 2833,
+                  "anzahlStimmberechtigte": 6370,
+                  "gueltigeStimmen": 2789
+                }
+              }
+            ]
+          },
+          {
+            "geoLevelnummer": "22",
+            "geoLevelname": "Vaud",
+            "resultat": {
+              "vorlageBeendet": true,
+              "gebietAusgezaehlt": true,
+              "jaStimmenInProzent": 50.429695493,
+              "jaStimmenAbsolut": 108442,
+              "neinStimmenAbsolut": 106594,
+              "stimmbeteiligungInProzent": 45.673174315,
+              "eingelegteStimmzettel": 223208,
+              "anzahlStimmberechtigte": 488707,
+              "gueltigeStimmen": 215036
+            },
+            "gemeinden": [
+              {
+                "geoLevelnummer": "5401",
+                "geoLevelname": "Aigle",
+                "geoLevelParentnummer": "2221",
+                "resultat": {
+                  "gebietAusgezaehlt": true,
+                  "jaStimmenInProzent": 54.016620499,
+                  "jaStimmenAbsolut": 1170,
+                  "neinStimmenAbsolut": 996,
+                  "stimmbeteiligungInProzent": 41.873734585,
+                  "eingelegteStimmzettel": 2275,
+                  "anzahlStimmberechtigte": 5433,
+                  "gueltigeStimmen": 2166
+                }
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+};

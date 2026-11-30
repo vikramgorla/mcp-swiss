@@ -293,7 +293,7 @@ const CONCEPTS: Array<[string, string[]]> = [
     "deputy deputies nationalrat standerat", ["parliament", "members"]],
   ["bill bills law laws motion", ["parliament", "business"]],
   ["vote votes voted voting referendum referendums initiative initiatives ballot abstimmung abstimmungen " +
-    "abstimmungsresultate volksabstimmung votation votations votazione votazioni rejected accepted approved passed pass abgestimmt " +
+    "abstimmungsresultate volksabstimmung votation votations votazione votazioni rejected accepted approve approved passed pass abgestimmt stimmte stimmten " +
     "angenommen abgelehnt ständemehr staendemehr stimmbeteiligung yes",
     ["vote", "voting", "popular"]],
   ["election elections", ["voting", "parliament"]],

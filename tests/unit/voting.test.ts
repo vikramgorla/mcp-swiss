@@ -1,7 +1,8 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { USER_AGENT } from "../../src/utils/http.js";
 import { clearVotingCache, handleVoting, parseCsv, votingTools } from "../../src/modules/voting.js";
-import { mockCantonCsv, mockMetaCsv, mockNationalCsv } from "../fixtures/voting.js";
+import { mockCantonCsv, mockMetaCsv, mockNationalCsv, mockVoteDay, mockVoteInfoPackage } from "../fixtures/voting.js";
+import { resourceDate } from "../../src/modules/voteinfo.js";
 
 const FILES: Record<string, string> = {
   "33707795": mockNationalCsv,
@@ -14,7 +15,12 @@ function installFetch(override?: (url: string) => { status?: number; body: strin
     const url = String(input);
     const custom = override?.(url);
     const id = /assets\/(\d+)\/master$/.exec(url)?.[1];
-    const body = custom?.body ?? (id ? FILES[id] : undefined) ?? "";
+    const json = url.includes("package_show")
+      ? mockVoteInfoPackage
+      : url.endsWith("sd-t-17-02-20261129-eidgAbstimmung.json")
+        ? mockVoteDay
+        : undefined;
+    const body = custom?.body ?? (json ? JSON.stringify(json) : undefined) ?? (id ? FILES[id] : undefined) ?? "";
     const status = custom?.status ?? (body ? 200 : 404);
     return {
       ok: status >= 200 && status < 300,
@@ -22,6 +28,7 @@ function installFetch(override?: (url: string) => { status?: number; body: strin
       statusText: status === 200 ? "OK" : "Not Found",
       headers: new Headers(),
       text: async () => body,
+      json: async () => JSON.parse(body),
     };
   });
   vi.stubGlobal("fetch", fetchMock);
@@ -48,9 +55,9 @@ describe("votingTools definitions", () => {
     }
   });
 
-  it("search_votes requires query; get_vote_details takes id, vote_title, date and lang", () => {
+  it("search_votes requires query; get_vote_details takes id, vote_title, date, municipality and lang", () => {
     expect(votingTools[1].inputSchema.required).toEqual(["query"]);
-    expect(Object.keys(votingTools[2].inputSchema.properties)).toEqual(["id", "vote_title", "date", "lang"]);
+    expect(Object.keys(votingTools[2].inputSchema.properties)).toEqual(["id", "vote_title", "date", "municipality", "lang"]);
   });
 });
 
@@ -201,6 +208,44 @@ describe("get_vote_details", () => {
   it("explains what to pass when nothing is given or nothing matches", async () => {
     await expect(call("get_vote_details", {})).rejects.toThrow(/Give id, vote_title or date/);
     await expect(call("get_vote_details", { id: 1 })).rejects.toThrow(/No national vote matches/);
+  });
+
+  it("adds one municipality's result, matched by name without accents or case", async () => {
+    const result = await call("get_vote_details", { id: 6930, municipality: "aigle" });
+    expect(result.municipality).toEqual({
+      name: "Aigle",
+      canton: "Vaud",
+      counted: true,
+      accepted: true,
+      yes_percent: 54.02,
+      yes_count: 1170,
+      no_count: 996,
+      turnout_percent: 41.87,
+      eligible_voters: 5433,
+    });
+    expect(result.cantons).toHaveLength(26);
+    expect(result.source).toMatch(/VoteInfo/);
+    expect((await call("get_vote_details", { id: 6930, municipality: "ZURICH" })).municipality.name).toBe("Zürich");
+  });
+
+  it("takes a unique prefix and lists the choices when a name is ambiguous", async () => {
+    expect((await call("get_vote_details", { id: 6930, municipality: "Buchs (S" })).municipality.canton).toBe("St. Gallen");
+    await expect(call("get_vote_details", { id: 6930, municipality: "Buchs" })).rejects.toThrow(
+      /Several municipalities match "Buchs": Buchs \(ZH\), Buchs \(SG\)/
+    );
+    await expect(call("get_vote_details", { id: 6930, municipality: "Atlantis" })).rejects.toThrow(/official municipality name/);
+  });
+
+  it("explains when there are no municipality results for the vote day", async () => {
+    const result = await call("get_vote_details", { id: 6350, municipality: "Aigle" });
+    expect(result.municipality).toBeUndefined();
+    expect(result.note).toMatch(/since June 1981; none for 2020-09-27/);
+  });
+
+  it("reads vote days from file names and, for older files, from the title", () => {
+    const [recent, , old] = mockVoteInfoPackage.result.resources;
+    expect(resourceDate(recent)).toBe("2026-11-29");
+    expect(resourceDate(old)).toBe("1981-06-14");
   });
 
   it("stays well under the 50K response limit", async () => {

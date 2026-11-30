@@ -2315,6 +2315,7 @@ One national vote in detail: national totals, the BFS vote type, up to three the
 | id | number | ❌ | Vote id from `search_votes` or `get_voting_results` |
 | vote_title | string | ❌ | Partial title in any official language |
 | date | string | ❌ | Vote date, `YYYY-MM-DD` |
+| municipality | string | ❌ | Municipality (Gemeinde) name, e.g. `Aigle` or `Buchs (SG)`: adds its result as `municipality` (votes since June 1981) |
 | lang | string | ❌ | Language of title, type and themes, as above |
 
 At least one of `id`, `vote_title` or `date` is required. When several votes match (for example a date with four votes), the response lists up to 20 `matches` with their ids instead.
@@ -2334,6 +2335,7 @@ At least one of `id`, `vote_title` or `date` is required. When several votes mat
 }
 ```
 
+- With `municipality`, the response adds `{ "name": "Aigle", "canton": "Vaud", "counted": true, "accepted": true, "yes_percent": 54.02, "yes_count": 1170, "no_count": 996, "turnout_percent": 41.87, "eligible_voters": 5433 }`. It comes from the VoteInfo vote-day file for that date (Federal Chancellery and BFS, [opendata.swiss](https://opendata.swiss/en/dataset/echtzeitdaten-am-abstimmungstag-zu-eidgenoessischen-abstimmungsvorlagen), one 2–4 MB JSON per vote day since 14 June 1981, listed via the CKAN API). Names match without accents or case, an exact name wins, then a unique prefix; an ambiguous name ("Buchs") lists the choices. Municipalities are named as they were on the vote day, so merged ones appear under their old name. Only a slim copy of the last six vote days is cached.
 - For 102 votes between 1960 and 1981 BFS lists some cantons twice; the tool keeps one row per canton, the variant that adds up to the national result. If neither does, a `note` says to trust `national`.
 
 ---

@@ -111,7 +111,9 @@ export const DISCOVERY_QUERIES: Record<string, string[]> = {
   get_vote_details: [
     "referendum results per canton", "how did Vaud vote on the fighter jets", "which cantons rejected the AHV increase",
     "résultats de la votation par canton", "Wie hat Zürich über die Kampfjets abgestimmt",
-    "did Geneva say yes to the war materiel law",
+    "did Geneva say yes to the war materiel law", "how did my municipality vote on the fighter jets",
+    "Abstimmungsresultat Gemeinde Aigle", "résultat de la votation dans ma commune",
+    "Wie stimmte Winterthur ab", "did my village approve the war materiel law",
   ],
 
   // dams
