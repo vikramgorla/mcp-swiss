@@ -21,7 +21,7 @@ An [MCP](https://modelcontextprotocol.io) server that gives Claude, Copilot, Cur
 - **Getting around:** SBB and PostBus timetables, live departures, station passengers, punctuality and step-free access, road traffic counts
 - **Weather and nature:** MeteoSwiss daily and hourly forecasts, current weather and measurements, river and lake levels, avalanche bulletins, snow, pollen, air quality, earthquakes, dams, hiking trail closures
 - **Places:** geocoding, places, municipalities, postcodes, rooftop solar potential, the federal buildings register, every geo.admin map layer
-- **Society and economy:** the commercial register, public and school holidays, federal and cantonal parliament, popular votes, population, property and consumer prices, SNB exchange rates, electricity tariffs, SRF news, Zurich waste collection, the opendata.swiss catalogue
+- **Society and economy:** the commercial register, public and school holidays, federal and cantonal parliament, national popular votes since 1848 by canton, population, property and consumer prices, SNB exchange rates, electricity tariffs, SRF news, Zurich waste collection, the opendata.swiss catalogue
 
 Every tool reads official or long-running public sources. Nothing needs an account.
 

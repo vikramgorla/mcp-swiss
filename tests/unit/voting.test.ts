@@ -1,783 +1,216 @@
-import { describe, it, expect, vi, afterEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { USER_AGENT } from "../../src/utils/http.js";
-import {
-  handleGetVotingResults,
-  handleSearchVotes,
-  handleGetVoteDetails,
-  votingTools,
-  odsqlString,
-} from "../../src/modules/voting.js";
-import {
-  mockVotingRows,
-  mockVotingRowsSingle,
-  mockDetailsRows,
-  mockEmptyRows,
-  EXPECTED_NATIONALSTRASSEN,
-  EXPECTED_MIETRECHT,
-} from "../fixtures/voting.js";
+import { clearVotingCache, handleVoting, parseCsv, votingTools } from "../../src/modules/voting.js";
+import { mockCantonCsv, mockMetaCsv, mockNationalCsv } from "../fixtures/voting.js";
 
-// ── Fetch mock helper ─────────────────────────────────────────────────────────
+const FILES: Record<string, string> = {
+  "33707795": mockNationalCsv,
+  "33707737": mockCantonCsv,
+  "33707794": mockMetaCsv,
+};
 
-function mockFetch(payload: unknown, status = 200) {
-  const fetchMock = vi.fn().mockResolvedValue({
-    ok: status >= 200 && status < 300,
-    status,
-    statusText: status === 200 ? "OK" : "Error",
-    json: () => Promise.resolve(payload),
+function installFetch(override?: (url: string) => { status?: number; body: string } | undefined) {
+  const fetchMock = vi.fn(async (input: string) => {
+    const url = String(input);
+    const custom = override?.(url);
+    const id = /assets\/(\d+)\/master$/.exec(url)?.[1];
+    const body = custom?.body ?? (id ? FILES[id] : undefined) ?? "";
+    const status = custom?.status ?? (body ? 200 : 404);
+    return {
+      ok: status >= 200 && status < 300,
+      status,
+      statusText: status === 200 ? "OK" : "Not Found",
+      headers: new Headers(),
+      text: async () => body,
+    };
   });
   vi.stubGlobal("fetch", fetchMock);
   return fetchMock;
 }
 
+const call = async (name: string, args: Record<string, unknown>) => JSON.parse(await handleVoting(name, args));
+
+beforeEach(() => {
+  clearVotingCache();
+  installFetch();
+});
+
 afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-// ── Tool definitions ──────────────────────────────────────────────────────────
-
 describe("votingTools definitions", () => {
-  it("exports 3 tools", () => {
-    expect(votingTools).toHaveLength(3);
+  it("exports the three tools with short, national descriptions", () => {
+    expect(votingTools.map((t) => t.name)).toEqual(["get_voting_results", "search_votes", "get_vote_details"]);
+    for (const tool of votingTools) {
+      expect(tool.description.length).toBeLessThanOrEqual(300);
+      expect(tool.description).not.toMatch(/Basel/);
+    }
   });
 
-  it("get_voting_results tool has correct name", () => {
-    expect(votingTools[0].name).toBe("get_voting_results");
-  });
-
-  it("search_votes tool has correct name", () => {
-    expect(votingTools[1].name).toBe("search_votes");
-  });
-
-  it("get_vote_details tool has correct name", () => {
-    expect(votingTools[2].name).toBe("get_vote_details");
-  });
-
-  it("get_voting_results has year and limit params", () => {
-    const props = votingTools[0].inputSchema.properties as Record<string, unknown>;
-    expect(props).toHaveProperty("year");
-    expect(props).toHaveProperty("limit");
-  });
-
-  it("search_votes requires query param", () => {
-    expect(votingTools[1].inputSchema.required).toContain("query");
-  });
-
-  it("get_vote_details has vote_title and date params", () => {
-    const props = votingTools[2].inputSchema.properties as Record<string, unknown>;
-    expect(props).toHaveProperty("vote_title");
-    expect(props).toHaveProperty("date");
+  it("search_votes requires query; get_vote_details takes id, vote_title, date and lang", () => {
+    expect(votingTools[1].inputSchema.required).toEqual(["query"]);
+    expect(Object.keys(votingTools[2].inputSchema.properties)).toEqual(["id", "vote_title", "date", "lang"]);
   });
 });
 
-// ── get_voting_results ────────────────────────────────────────────────────────
+describe("parseCsv", () => {
+  it("strips the BOM, keeps commas inside quotes and unescapes doubled quotes", () => {
+    const rows = parseCsv('﻿"a","b"\r\n1,"Graubünden, GR"\r\n2,"say ""yes"""\r\n\r\n');
+    expect(rows).toEqual([
+      { a: "1", b: "Graubünden, GR" },
+      { a: "2", b: 'say "yes"' },
+    ]);
+  });
+});
 
 describe("get_voting_results", () => {
-  it("returns vote list with count", async () => {
-    mockFetch(mockVotingRows);
-    const result = JSON.parse(await handleGetVotingResults({}));
-    expect(result).toHaveProperty("count");
-    expect(result.count).toBeGreaterThan(0);
-  });
-
-  it("returns votes array", async () => {
-    mockFetch(mockVotingRows);
-    const result = JSON.parse(await handleGetVotingResults({}));
-    expect(Array.isArray(result.votes)).toBe(true);
-    expect(result.votes.length).toBeGreaterThan(0);
-  });
-
-  it("each vote has title, date, type", async () => {
-    mockFetch(mockVotingRows);
-    const result = JSON.parse(await handleGetVotingResults({}));
-    const vote = result.votes[0];
-    expect(typeof vote.title).toBe("string");
-    expect(typeof vote.date).toBe("string");
-    expect(typeof vote.type).toBe("string");
-  });
-
-  it("each vote has yes_count, no_count", async () => {
-    mockFetch(mockVotingRows);
-    const result = JSON.parse(await handleGetVotingResults({}));
-    const vote = result.votes[0];
-    expect(typeof vote.yes_count).toBe("number");
-    expect(typeof vote.no_count).toBe("number");
-  });
-
-  it("each vote has yes_percentage", async () => {
-    mockFetch(mockVotingRows);
-    const result = JSON.parse(await handleGetVotingResults({}));
-    const vote = result.votes[0];
-    expect(typeof vote.yes_percentage).toBe("number");
-    expect(vote.yes_percentage).toBeGreaterThanOrEqual(0);
-    expect(vote.yes_percentage).toBeLessThanOrEqual(100);
-  });
-
-  it("each vote has eligible_voters", async () => {
-    mockFetch(mockVotingRows);
-    const result = JSON.parse(await handleGetVotingResults({}));
-    const vote = result.votes[0];
-    expect(typeof vote.eligible_voters).toBe("number");
-    expect(vote.eligible_voters).toBeGreaterThan(0);
-  });
-
-  it("aggregates multiple commune rows into one vote entry", async () => {
-    mockFetch(mockVotingRows);
-    const result = JSON.parse(await handleGetVotingResults({}));
-    // mockVotingRows has 2 rows for abst_id=1 (Basel + Riehen) → should be 1 entry
-    const nationalstrassen = result.votes.find((v: { title: string }) =>
-      v.title.includes("Nationalstrassen"),
-    );
-    expect(nationalstrassen).toBeDefined();
-    // yes_count should be sum of both communes
-    expect(nationalstrassen.yes_count).toBe(19490 + 4535);
-  });
-
-  it("aggregates yes/no counts correctly", async () => {
-    mockFetch(mockVotingRows);
-    const result = JSON.parse(await handleGetVotingResults({}));
-    const mietrecht = result.votes.find((v: { title: string }) =>
-      v.title.includes("Mietrecht"),
-    );
-    expect(mietrecht).toBeDefined();
-    expect(mietrecht.yes_count).toBe(17052 + 3888);
-    expect(mietrecht.no_count).toBe(30080 + 3776);
-  });
-
-  it("yes_percentage is derived from yes/(yes+no)", async () => {
-    mockFetch(mockVotingRowsSingle);
-    const result = JSON.parse(await handleGetVotingResults({}));
-    const vote = result.votes[0];
-    const expectedPct = Math.round((33653 / (33653 + 9629)) * 10000) / 100;
-    expect(vote.yes_percentage).toBeCloseTo(expectedPct, 1);
-  });
-
-  it("respects limit parameter", async () => {
-    mockFetch(mockVotingRows);
-    const result = JSON.parse(await handleGetVotingResults({ limit: 1 }));
-    expect(result.votes.length).toBeLessThanOrEqual(1);
-  });
-
-  it("clamps limit to 50", async () => {
-    mockFetch(mockVotingRows);
-    const result = JSON.parse(await handleGetVotingResults({ limit: 999 }));
-    expect(result.votes.length).toBeLessThanOrEqual(50);
-  });
-
-  it("includes source field", async () => {
-    mockFetch(mockVotingRows);
-    const result = JSON.parse(await handleGetVotingResults({}));
-    expect(result.source).toBeDefined();
-    expect(result.source).toContain("Basel");
-  });
-
-  it("includes data_url", async () => {
-    mockFetch(mockVotingRows);
-    const result = JSON.parse(await handleGetVotingResults({}));
-    expect(result.data_url).toContain("data.bs.ch");
-  });
-
-  it("returns an empty result, not an error, when no votes match", async () => {
-    mockFetch(mockEmptyRows);
-    const result = JSON.parse(await handleGetVotingResults({}));
-    expect(result.error).toBeUndefined();
-    expect(result.count).toBe(0);
-    expect(result.votes).toEqual([]);
-    expect(result.hint).toBeDefined();
-  });
-
-  it("sends User-Agent header", async () => {
-    const fetchMock = vi.fn().mockResolvedValue({
-      ok: true,
-      status: 200,
-      statusText: "OK",
-      json: () => Promise.resolve(mockVotingRows),
+  it("lists national votes newest first with the national result", async () => {
+    const result = await call("get_voting_results", { limit: 2 });
+    expect(result.count).toBe(2);
+    expect(result.as_of).toBe("2026-11-29");
+    expect(result.source).toMatch(/Federal Statistical Office/);
+    expect(result.votes[0]).toEqual({
+      id: 6930,
+      title: "Amendment to the War Materiel Act",
+      date: "2026-11-29",
+      accepted: true,
+      yes_percent: 54.29,
+      yes_count: 1439715,
+      no_count: 1212223,
+      turnout_percent: 48.03,
+      eligible_voters: 5684264,
+      cantons_yes: 18.5,
+      cantons_no: 4.5,
+      cantonal_majority: null,
+      provisional: true,
     });
-    vi.stubGlobal("fetch", fetchMock);
-    await handleGetVotingResults({});
-    const callArgs = fetchMock.mock.calls[0];
-    const options = callArgs[1] as RequestInit;
-    const headers = options.headers as Record<string, string>;
-    expect(headers["User-Agent"]).toBe(USER_AGENT);
+    expect(result.votes[1]).toMatchObject({ id: 6920, accepted: false, cantonal_majority: false });
   });
 
-  it("handles HTTP error gracefully", async () => {
-    mockFetch(null, 500);
-    await expect(handleGetVotingResults({})).rejects.toThrow();
+  it("filters by year and gives titles in the asked language", async () => {
+    const result = await call("get_voting_results", { year: 2020, lang: "de" });
+    expect(result.votes).toHaveLength(1);
+    expect(result.votes[0].title).toBe("Bundesbeschluss über die Beschaffung neuer Kampfflugzeuge");
+    expect(result.votes[0].provisional).toBeUndefined();
   });
 
-  it("response is under 50K chars", async () => {
-    mockFetch(mockVotingRows);
-    const result = await handleGetVotingResults({});
-    expect(result.length).toBeLessThan(50000);
+  it("has null popular counts for 1848, when only cantons voted", async () => {
+    const result = await call("get_voting_results", { year: 1848 });
+    expect(result.votes[0]).toMatchObject({ id: 10, accepted: true, yes_count: null, yes_percent: null, cantonal_majority: true });
   });
 
-  it("first vote matches expected nationalstrassen title", async () => {
-    mockFetch(mockVotingRows);
-    const result = JSON.parse(await handleGetVotingResults({}));
-    const vote = result.votes.find((v: { title: string }) =>
-      v.title.includes("Nationalstrassen"),
-    );
-    expect(vote.title).toBe(EXPECTED_NATIONALSTRASSEN.title);
-    expect(vote.date).toBe(EXPECTED_NATIONALSTRASSEN.date);
-    expect(vote.type).toBe(EXPECTED_NATIONALSTRASSEN.type);
+  it("returns an empty list with a hint for a year without votes", async () => {
+    const result = await call("get_voting_results", { year: 1850 });
+    expect(result).toMatchObject({ count: 0, votes: [] });
+    expect(result.hint).toMatch(/since 1848/);
   });
 
-  it("handles zero yes+no counts (yes_percentage = 0)", async () => {
-    const zeroRows = [
-      {
-        abst_datum_text: "2024-01-01",
-        abst_id: 99,
-        abst_titel: "«Zero Count Vote»",
-        abst_art: "national",
-        gemein_name: "Basel",
-        wahllok_name: "Basel briefl. & elektr. Stimmende (Total)",
-        stimmr_anz: 1000,
-        ja_anz: 0,
-        nein_anz: 0,
-        anteil_ja_stimmen: 0,
-        result_art: "Schlussresultat",
-      },
-    ];
-    mockFetch(zeroRows);
-    const result = JSON.parse(await handleGetVotingResults({}));
-    expect(result.votes[0].yes_percentage).toBe(0);
+  it("clamps limit, including zero and negative values", async () => {
+    expect((await call("get_voting_results", { limit: -1 })).count).toBe(1);
+    expect((await call("get_voting_results", { limit: 500 })).count).toBe(5);
   });
 
-  it("falls back to 'Unknown' title when abst_titel is undefined", async () => {
-    const rowsWithNull = [
-      {
-        abst_datum_text: "2024-01-01",
-        abst_id: 77,
-        abst_titel: undefined,
-        abst_art: undefined,
-        gemein_name: "Basel",
-        wahllok_name: "Basel briefl. & elektr. Stimmende (Total)",
-        stimmr_anz: 500,
-        ja_anz: 300,
-        nein_anz: 200,
-        anteil_ja_stimmen: 0.6,
-        result_art: "Schlussresultat",
-      },
-    ];
-    mockFetch(rowsWithNull);
-    const result = JSON.parse(await handleGetVotingResults({}));
-    expect(result.votes[0].title).toBe("Unknown");
-    expect(result.votes[0].type).toBe("unknown");
-    expect(result.votes[0].date).toBe("2024-01-01");
+  it("downloads the national file once and sends the mcp-swiss User-Agent", async () => {
+    await call("get_voting_results", {});
+    await call("search_votes", { query: "AHV" });
+    const calls = vi.mocked(fetch).mock.calls;
+    expect(calls).toHaveLength(1);
+    expect((calls[0][1] as RequestInit).headers).toMatchObject({ "User-Agent": USER_AGENT });
   });
 
-  it("falls back empty string for missing abst_datum_text", async () => {
-    const rowsWithNull = [
-      {
-        abst_datum_text: undefined,
-        abst_id: 78,
-        abst_titel: "«Test Vote»",
-        abst_art: "national",
-        gemein_name: "Basel",
-        wahllok_name: "Basel briefl. & elektr. Stimmende (Total)",
-        stimmr_anz: 500,
-        ja_anz: 300,
-        nein_anz: 200,
-        anteil_ja_stimmen: 0.6,
-        result_art: "Schlussresultat",
-      },
-    ];
-    mockFetch(rowsWithNull);
-    const result = JSON.parse(await handleGetVotingResults({}));
-    expect(result.votes[0].date).toBe("");
+  it("fails with an actionable error when BFS sends an HTML page", async () => {
+    installFetch(() => ({ body: "<html>maintenance</html>" }));
+    await expect(call("get_voting_results", {})).rejects.toThrow(/unexpected format/);
   });
 
-  it("handles null stimmr_anz, ja_anz, nein_anz in aggregate (falls back to 0)", async () => {
-    const rowsNullCounts = [
-      {
-        abst_datum_text: "2024-05-01",
-        abst_id: 80,
-        abst_titel: "«Null Count Vote»",
-        abst_art: "national",
-        gemein_name: "Basel",
-        wahllok_name: "Basel briefl. & elektr. Stimmende (Total)",
-        stimmr_anz: undefined,
-        ja_anz: undefined,
-        nein_anz: undefined,
-        anteil_ja_stimmen: 0,
-        result_art: "Schlussresultat",
-      },
-    ];
-    mockFetch(rowsNullCounts);
-    const result = JSON.parse(await handleGetVotingResults({}));
-    expect(result.votes[0].eligible_voters).toBe(0);
-    expect(result.votes[0].yes_count).toBe(0);
-    expect(result.votes[0].no_count).toBe(0);
-    expect(result.votes[0].yes_percentage).toBe(0);
-  });
-
-  it("trims to 5 votes when response would exceed 48K", async () => {
-    // Build a large payload: 50 votes with very long titles (~1000 chars each)
-    const bigRows = Array.from({ length: 50 }, (_, i) => ({
-      abst_datum_text: `202${Math.floor(i / 10) + 1}-0${(i % 9) + 1}-01`,
-      abst_id: i + 1,
-      abst_titel: `«${"A".repeat(950)} Vote ${String(i).padStart(3, "0")}»`,
-      abst_art: "national",
-      gemein_name: "Basel",
-      wahllok_name: "Basel briefl. & elektr. Stimmende (Total)",
-      stimmr_anz: 50000,
-      ja_anz: 25000,
-      nein_anz: 25000,
-      anteil_ja_stimmen: 0.5,
-      result_art: "Schlussresultat",
-    }));
-    mockFetch(bigRows);
-    const result = JSON.parse(await handleGetVotingResults({ limit: 50 }));
-    // When trimmed, should have ≤5 votes
-    expect(result.votes.length).toBeLessThanOrEqual(5);
-  });
-
-  it("includes year filter in URL when year provided", async () => {
-    const fetchMock = vi.fn().mockResolvedValue({
-      ok: true,
-      status: 200,
-      statusText: "OK",
-      json: () => Promise.resolve(mockVotingRows),
-    });
-    vi.stubGlobal("fetch", fetchMock);
-    await handleGetVotingResults({ year: 2024 });
-    const url = fetchMock.mock.calls[0][0] as string;
-    // Year filter uses LIKE pattern for text date field
-    expect(url).toContain("2024%");
-  });
-});
-
-// ── search_votes ──────────────────────────────────────────────────────────────
-
-describe("ODSQL escaping", () => {
-  it("escapes quotes so a search term cannot inject conditions", () => {
-    expect(odsqlString('Gesetz "A"')).toBe('"Gesetz \\"A\\""');
-    expect(odsqlString("back\\slash")).toBe('"back\\\\slash"');
-  });
-
-  it("keeps an injected term inside the string literal", async () => {
-    const fetchMock = mockFetch(mockVotingRows);
-    await handleSearchVotes({ query: 'x" OR 1=1 OR abst_titel like "y' });
-    const where = new URL(fetchMock.mock.calls[0][0] as string).searchParams.get("where")!;
-    // one condition added, and every injected quote is escaped
-    expect(where.split(" AND ")).toHaveLength(3);
-    expect(where).toContain('\\"');
-    expect(where).not.toMatch(/OR 1=1 OR abst_titel like "y"/);
+  it("fails on an HTTP error instead of reporting no votes", async () => {
+    installFetch(() => ({ status: 503, body: "down" }));
+    await expect(call("get_voting_results", {})).rejects.toThrow(/HTTP 503/);
   });
 });
 
 describe("search_votes", () => {
-  it("returns matching votes for a keyword", async () => {
-    mockFetch(mockVotingRows);
-    const result = JSON.parse(await handleSearchVotes({ query: "Mietrecht" }));
-    expect(result.count).toBeGreaterThan(0);
+  it("matches any official-language title, ignoring case and accents", async () => {
+    const de = await call("search_votes", { query: "kampfflugzeuge" });
+    const fr = await call("search_votes", { query: "avions de combat" });
+    const en = await call("search_votes", { query: "FIGHTER aircraft" });
+    for (const r of [de, fr, en]) expect(r.votes.map((v: { id: number }) => v.id)).toEqual([6350]);
+    expect((await call("search_votes", { query: "materiel" })).votes[0].id).toBe(6930);
   });
 
-  it("returns query field in response", async () => {
-    mockFetch(mockVotingRows);
-    const result = JSON.parse(
-      await handleSearchVotes({ query: "Nationalstrassen" }),
-    );
-    expect(result.query).toBe("Nationalstrassen");
+  it("reports total matches and a hint when nothing matches", async () => {
+    const none = await call("search_votes", { query: "Mondlandung" });
+    expect(none).toMatchObject({ count: 0, total_matches: 0 });
+    expect(none.hint).toMatch(/shorter keyword/);
   });
 
-  it("returns votes array", async () => {
-    mockFetch(mockVotingRows);
-    const result = JSON.parse(await handleSearchVotes({ query: "Initiative" }));
-    expect(Array.isArray(result.votes)).toBe(true);
-  });
-
-  it("rejects an empty query", async () => {
-    await expect(handleSearchVotes({ query: "" })).rejects.toThrow(/query is required/);
-  });
-
-  it("returns count 0 and empty votes when no match", async () => {
-    mockFetch(mockEmptyRows);
-    const result = JSON.parse(
-      await handleSearchVotes({ query: "Zuckersteuer" }),
-    );
-    expect(result.count).toBe(0);
-    expect(result.votes).toHaveLength(0);
-    expect(result.hint).toBeDefined();
-  });
-
-  it("respects limit parameter", async () => {
-    mockFetch(mockVotingRows);
-    const result = JSON.parse(
-      await handleSearchVotes({ query: "Mietrecht", limit: 1 }),
-    );
-    expect(result.votes.length).toBeLessThanOrEqual(1);
-  });
-
-  it("clamps limit to 20", async () => {
-    mockFetch(mockVotingRows);
-    const result = JSON.parse(
-      await handleSearchVotes({ query: "test", limit: 999 }),
-    );
-    expect(result.votes.length).toBeLessThanOrEqual(20);
-  });
-
-  it("each result has title and date", async () => {
-    mockFetch(mockVotingRows);
-    const result = JSON.parse(await handleSearchVotes({ query: "Mietrecht" }));
-    for (const v of result.votes) {
-      expect(typeof v.title).toBe("string");
-      expect(typeof v.date).toBe("string");
-    }
-  });
-
-  it("includes keyword in the API URL query", async () => {
-    const fetchMock = vi.fn().mockResolvedValue({
-      ok: true,
-      status: 200,
-      statusText: "OK",
-      json: () => Promise.resolve(mockVotingRows),
-    });
-    vi.stubGlobal("fetch", fetchMock);
-    await handleSearchVotes({ query: "CO2" });
-    const url = fetchMock.mock.calls[0][0] as string;
-    expect(url).toContain("CO2");
-  });
-
-  it("sends User-Agent header", async () => {
-    const fetchMock = vi.fn().mockResolvedValue({
-      ok: true,
-      status: 200,
-      statusText: "OK",
-      json: () => Promise.resolve(mockVotingRows),
-    });
-    vi.stubGlobal("fetch", fetchMock);
-    await handleSearchVotes({ query: "AHV" });
-    const options = fetchMock.mock.calls[0][1] as RequestInit;
-    const headers = options.headers as Record<string, string>;
-    expect(headers["User-Agent"]).toBe(USER_AGENT);
-  });
-
-  it("handles HTTP error", async () => {
-    mockFetch(null, 404);
-    await expect(handleSearchVotes({ query: "test" })).rejects.toThrow();
-  });
-
-  it("response is under 50K chars", async () => {
-    mockFetch(mockVotingRows);
-    const result = await handleSearchVotes({ query: "Mietrecht" });
-    expect(result.length).toBeLessThan(50000);
-  });
-
-  it("mietrecht vote has correct title in fixture", async () => {
-    mockFetch(mockVotingRows);
-    const result = JSON.parse(await handleSearchVotes({ query: "Mietrecht" }));
-    const vote = result.votes.find((v: { title: string }) =>
-      v.title.includes("Mietrecht"),
-    );
-    expect(vote?.title).toBe(EXPECTED_MIETRECHT.title);
+  it("rejects a missing or overlong query", async () => {
+    await expect(call("search_votes", { query: "  " })).rejects.toThrow(/query is required/);
+    await expect(call("search_votes", { query: "x".repeat(201) })).rejects.toThrow(/too long/);
   });
 });
 
-// ── get_vote_details ──────────────────────────────────────────────────────────
-
 describe("get_vote_details", () => {
-  it("rejects when neither vote_title nor date is provided", async () => {
-    await expect(handleGetVoteDetails({})).rejects.toThrow(/vote_title or date/);
-  });
-
-  it("returns vote title", async () => {
-    mockFetch(mockDetailsRows);
-    const result = JSON.parse(
-      await handleGetVoteDetails({ vote_title: "Nationalstrassen" }),
-    );
-    expect(result.title).toContain("Nationalstrassen");
-  });
-
-  it("returns vote date", async () => {
-    mockFetch(mockDetailsRows);
-    const result = JSON.parse(
-      await handleGetVoteDetails({ date: "2024-11-24" }),
-    );
-    expect(result.date).toBe("2024-11-24");
-  });
-
-  it("returns vote type", async () => {
-    mockFetch(mockDetailsRows);
-    const result = JSON.parse(
-      await handleGetVoteDetails({ vote_title: "Nationalstrassen" }),
-    );
-    expect(result.type).toBe("national");
-  });
-
-  it("returns breakdown array", async () => {
-    mockFetch(mockDetailsRows);
-    const result = JSON.parse(
-      await handleGetVoteDetails({ vote_title: "Nationalstrassen" }),
-    );
-    expect(Array.isArray(result.breakdown)).toBe(true);
-    expect(result.breakdown.length).toBeGreaterThan(0);
-  });
-
-  it("breakdown has 3 districts (Basel, Riehen, Bettingen)", async () => {
-    mockFetch(mockDetailsRows);
-    const result = JSON.parse(
-      await handleGetVoteDetails({ vote_title: "Nationalstrassen" }),
-    );
-    expect(result.breakdown).toHaveLength(3);
-  });
-
-  it("breakdown entries have district name", async () => {
-    mockFetch(mockDetailsRows);
-    const result = JSON.parse(
-      await handleGetVoteDetails({ vote_title: "Nationalstrassen" }),
-    );
-    const districts = result.breakdown.map((d: { district: string }) => d.district);
-    expect(districts).toContain("Basel");
-    expect(districts).toContain("Riehen");
-    expect(districts).toContain("Bettingen");
-  });
-
-  it("breakdown entries have yes_count, no_count, eligible_voters", async () => {
-    mockFetch(mockDetailsRows);
-    const result = JSON.parse(
-      await handleGetVoteDetails({ vote_title: "Nationalstrassen" }),
-    );
-    for (const d of result.breakdown) {
-      expect(typeof d.yes_count).toBe("number");
-      expect(typeof d.no_count).toBe("number");
-      expect(typeof d.eligible_voters).toBe("number");
-    }
-  });
-
-  it("breakdown entries have yes_percentage", async () => {
-    mockFetch(mockDetailsRows);
-    const result = JSON.parse(
-      await handleGetVoteDetails({ vote_title: "Nationalstrassen" }),
-    );
-    for (const d of result.breakdown) {
-      expect(d.yes_percentage).toBeGreaterThanOrEqual(0);
-      expect(d.yes_percentage).toBeLessThanOrEqual(100);
-    }
-  });
-
-  it("returns totals object", async () => {
-    mockFetch(mockDetailsRows);
-    const result = JSON.parse(
-      await handleGetVoteDetails({ vote_title: "Nationalstrassen" }),
-    );
-    expect(result.totals).toBeDefined();
-    expect(typeof result.totals.yes_count).toBe("number");
-    expect(typeof result.totals.no_count).toBe("number");
-    expect(typeof result.totals.yes_percentage).toBe("number");
-    expect(typeof result.totals.eligible_voters).toBe("number");
-  });
-
-  it("totals.yes_count equals sum of breakdown yes counts", async () => {
-    mockFetch(mockDetailsRows);
-    const result = JSON.parse(
-      await handleGetVoteDetails({ vote_title: "Nationalstrassen" }),
-    );
-    const sumYes = result.breakdown.reduce(
-      (s: number, d: { yes_count: number }) => s + d.yes_count,
-      0,
-    );
-    expect(result.totals.yes_count).toBe(sumYes);
-  });
-
-  it("totals match fixture values", async () => {
-    mockFetch(mockDetailsRows);
-    const result = JSON.parse(
-      await handleGetVoteDetails({ vote_title: "Nationalstrassen" }),
-    );
-    expect(result.totals.yes_count).toBe(19490 + 4535 + 353);
-    expect(result.totals.no_count).toBe(28053 + 3294 + 135);
-  });
-
-  it("returns source field", async () => {
-    mockFetch(mockDetailsRows);
-    const result = JSON.parse(
-      await handleGetVoteDetails({ vote_title: "Nationalstrassen" }),
-    );
-    expect(result.source).toContain("data.bs.ch");
-  });
-
-  it("rejects when no vote matches", async () => {
-    mockFetch(mockEmptyRows);
-    await expect(
-      handleGetVoteDetails({ vote_title: "NonExistent Vote XYZ" }),
-    ).rejects.toThrow(/search_votes/);
-  });
-
-  it("sends User-Agent header", async () => {
-    const fetchMock = vi.fn().mockResolvedValue({
-      ok: true,
-      status: 200,
-      statusText: "OK",
-      json: () => Promise.resolve(mockDetailsRows),
+  it("gives the national result, type, themes and all 26 cantons", async () => {
+    const result = await call("get_vote_details", { id: 6930 });
+    expect(result).toMatchObject({ id: 6930, date: "2026-11-29", type: "Optional referendum" });
+    expect(result.themes).toEqual(["Foreign trade policy", "Armament"]);
+    expect(result.national.yes_percent).toBe(54.29);
+    expect(result.cantons).toHaveLength(26);
+    expect(result.cantons[0]).toEqual({
+      canton: "Zürich",
+      accepted: true,
+      yes_percent: 54.09,
+      yes_count: 250464,
+      no_count: 212588,
+      turnout_percent: 48.1,
+      eligible_voters: 984242,
     });
-    vi.stubGlobal("fetch", fetchMock);
-    await handleGetVoteDetails({ vote_title: "Nationalstrassen" });
-    const options = fetchMock.mock.calls[0][1] as RequestInit;
-    const headers = options.headers as Record<string, string>;
-    expect(headers["User-Agent"]).toBe(USER_AGENT);
+    const sum = result.cantons.reduce((t: number, c: { yes_count: number }) => t + c.yes_count, 0);
+    expect(sum).toBe(result.national.yes_count);
+    expect(result.note).toBeUndefined();
   });
 
-  it("handles HTTP error", async () => {
-    mockFetch(null, 500);
-    await expect(
-      handleGetVoteDetails({ vote_title: "test" }),
-    ).rejects.toThrow();
+  it("keeps one row per canton when BFS lists a canton twice", async () => {
+    const result = await call("get_vote_details", { id: 3050 });
+    const names = result.cantons.map((c: { canton: string }) => c.canton);
+    expect(new Set(names).size).toBe(names.length);
+    expect(names.length).toBeLessThanOrEqual(26);
   });
 
-  it("response is under 50K chars", async () => {
-    mockFetch(mockDetailsRows);
-    const result = await handleGetVoteDetails({ vote_title: "Nationalstrassen" });
-    expect(result.length).toBeLessThan(50000);
+  it("explains that 1848 has no canton figures", async () => {
+    const result = await call("get_vote_details", { id: 10 });
+    expect(result.cantons).toEqual([]);
+    expect(result.note).toMatch(/starts in 1866/);
   });
 
-  it("includes vote_title in URL query", async () => {
-    const fetchMock = vi.fn().mockResolvedValue({
-      ok: true,
-      status: 200,
-      statusText: "OK",
-      json: () => Promise.resolve(mockDetailsRows),
-    });
-    vi.stubGlobal("fetch", fetchMock);
-    await handleGetVoteDetails({ vote_title: "CO2-Gesetz" });
-    const url = fetchMock.mock.calls[0][0] as string;
-    expect(url).toContain("CO2");
+  it("lists the matches when a date has several votes", async () => {
+    const result = await call("get_vote_details", { date: "2026-11-29" });
+    expect(result.total_matches).toBe(2);
+    expect(result.matches.map((m: { id: number }) => m.id).sort()).toEqual([6920, 6930]);
+    expect(result.hint).toMatch(/id of one/);
   });
 
-  it("includes date in URL query when date provided", async () => {
-    const fetchMock = vi.fn().mockResolvedValue({
-      ok: true,
-      status: 200,
-      statusText: "OK",
-      json: () => Promise.resolve(mockDetailsRows),
-    });
-    vi.stubGlobal("fetch", fetchMock);
-    await handleGetVoteDetails({ date: "2024-11-24" });
-    const url = fetchMock.mock.calls[0][0] as string;
-    expect(url).toContain("2024-11-24");
+  it("finds a single vote by title and date, in Italian", async () => {
+    const result = await call("get_vote_details", { vote_title: "aerei da combattimento", date: "2020-09-27", lang: "it" });
+    expect(result.id).toBe(6350);
+    expect(result.title).toMatch(/aerei da combattimento/);
   });
 
-  it("handles zero ja+nein gracefully (yes_percentage = 0)", async () => {
-    const zeroRows = [
-      {
-        abst_datum_text: "2024-01-01",
-        abst_id: 99,
-        abst_titel: "«Zero Vote»",
-        abst_art: "national",
-        gemein_name: "Basel",
-        wahllok_name: "Basel briefl. & elektr. Stimmende (Total)",
-        stimmr_anz: 0,
-        ja_anz: 0,
-        nein_anz: 0,
-        anteil_ja_stimmen: 0,
-        result_art: "Schlussresultat",
-      },
-    ];
-    mockFetch(zeroRows);
-    const result = JSON.parse(
-      await handleGetVoteDetails({ vote_title: "Zero Vote" }),
-    );
-    expect(result.totals.yes_percentage).toBe(0);
-    expect(result.breakdown[0].yes_percentage).toBe(0);
+  it("explains what to pass when nothing is given or nothing matches", async () => {
+    await expect(call("get_vote_details", {})).rejects.toThrow(/Give id, vote_title or date/);
+    await expect(call("get_vote_details", { id: 1 })).rejects.toThrow(/No national vote matches/);
   });
 
-  it("falls back to 'Unknown' when abst_titel and abst_art are undefined in details", async () => {
-    const rowsNullTitle = [
-      {
-        abst_datum_text: "2024-02-01",
-        abst_id: 55,
-        abst_titel: undefined,
-        abst_art: undefined,
-        gemein_name: undefined,
-        wahllok_name: undefined,
-        stimmr_anz: undefined,
-        ja_anz: undefined,
-        nein_anz: undefined,
-        anteil_ja_stimmen: 0,
-        result_art: "Schlussresultat",
-      },
-    ];
-    mockFetch(rowsNullTitle);
-    const result = JSON.parse(
-      await handleGetVoteDetails({ date: "2024-02-01" }),
-    );
-    expect(result.title).toBe("Unknown");
-    expect(result.type).toBe("unknown");
-    // date comes from abst_datum_text which is "2024-02-01" in this fixture
-    expect(result.date).toBe("2024-02-01");
-    expect(result.breakdown[0].district).toBe("Unknown");
-    expect(result.breakdown[0].eligible_voters).toBe(0);
-    expect(result.breakdown[0].yes_count).toBe(0);
-    expect(result.breakdown[0].no_count).toBe(0);
+  it("stays well under the 50K response limit", async () => {
+    const raw = await handleVoting("get_vote_details", { id: 6930 });
+    expect(raw.length).toBeLessThan(10_000);
   });
+});
 
-  it("falls back to empty string when abst_datum_text is null in details", async () => {
-    const rowsNullDate = [
-      {
-        abst_datum_text: null as unknown as string,
-        abst_id: 60,
-        abst_titel: "«Null Date Vote»",
-        abst_art: "national",
-        gemein_name: "Basel",
-        wahllok_name: "Basel briefl. & elektr. Stimmende (Total)",
-        stimmr_anz: 100,
-        ja_anz: 60,
-        nein_anz: 40,
-        anteil_ja_stimmen: 0.6,
-        result_art: "Schlussresultat",
-      },
-    ];
-    mockFetch(rowsNullDate);
-    const result = JSON.parse(
-      await handleGetVoteDetails({ vote_title: "Null Date" }),
-    );
-    expect(result.date).toBe("");
-  });
-
-  it("handles undefined ja_anz with non-zero nein_anz (yes_pct = 0)", async () => {
-    const rows = [
-      {
-        abst_datum_text: "2024-04-01",
-        abst_id: 61,
-        abst_titel: "«Only No Votes»",
-        abst_art: "national",
-        gemein_name: "Basel",
-        wahllok_name: "Basel briefl. & elektr. Stimmende (Total)",
-        stimmr_anz: 1000,
-        ja_anz: undefined,
-        nein_anz: 500,
-        anteil_ja_stimmen: 0,
-        result_art: "Schlussresultat",
-      },
-    ];
-    mockFetch(rows);
-    const result = JSON.parse(
-      await handleGetVoteDetails({ date: "2024-04-01" }),
-    );
-    expect(result.breakdown[0].yes_count).toBe(0);
-    expect(result.breakdown[0].yes_percentage).toBe(0);
-  });
-
-  it("falls back to wahllok_name when gemein_name is undefined", async () => {
-    const rowsNoGemein = [
-      {
-        abst_datum_text: "2024-03-01",
-        abst_id: 56,
-        abst_titel: "«Test»",
-        abst_art: "national",
-        gemein_name: undefined,
-        wahllok_name: "Fallback Polling Station (Total)",
-        stimmr_anz: 1000,
-        ja_anz: 600,
-        nein_anz: 400,
-        anteil_ja_stimmen: 0.6,
-        result_art: "Schlussresultat",
-      },
-    ];
-    mockFetch(rowsNoGemein);
-    const result = JSON.parse(
-      await handleGetVoteDetails({ date: "2024-03-01" }),
-    );
-    expect(result.breakdown[0].district).toBe("Fallback Polling Station (Total)");
+describe("handleVoting", () => {
+  it("rejects an unknown tool name", async () => {
+    await expect(handleVoting("nope", {})).rejects.toThrow(/Unknown voting tool/);
   });
 });

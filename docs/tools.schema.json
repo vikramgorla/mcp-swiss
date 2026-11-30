@@ -1221,25 +1221,36 @@
     },
     {
       "name": "get_voting_results",
-      "description": "Popular vote (Volksabstimmung) results as counted in Basel-Stadt: national and cantonal votes since 2021",
+      "description": "Swiss national popular vote (referendum, initiative) results since 1848: whether it passed, yes %, turnout and how many cantons said yes. Newest first, the latest within hours of the vote.",
       "inputSchema": {
         "type": "object",
         "properties": {
           "year": {
             "type": "number",
-            "description": "e.g. 2024 (omit for most recent)"
+            "description": "e.g. 2024 (omit for the most recent)"
           },
           "limit": {
             "type": "number",
             "description": "max 50",
             "default": 10
+          },
+          "lang": {
+            "type": "string",
+            "enum": [
+              "en",
+              "de",
+              "fr",
+              "it",
+              "rm"
+            ],
+            "description": "Title language: en (default), de, fr, it or rm"
           }
         }
       }
     },
     {
       "name": "search_votes",
-      "description": "Search popular votes by title keyword (Basel-Stadt results)",
+      "description": "Search Swiss national popular votes by a title keyword in any official language (e.g. AHV, CO2, Covid).",
       "inputSchema": {
         "type": "object",
         "required": [
@@ -1248,29 +1259,55 @@
         "properties": {
           "query": {
             "type": "string",
-            "description": "Title keyword, e.g. CO2, AHV"
+            "description": "Title keyword, e.g. CO2, AHV, Kampfjets"
           },
           "limit": {
             "type": "number",
             "description": "max 20",
             "default": 5
+          },
+          "lang": {
+            "type": "string",
+            "enum": [
+              "en",
+              "de",
+              "fr",
+              "it",
+              "rm"
+            ],
+            "description": "Title language: en (default), de, fr, it or rm"
           }
         }
       }
     },
     {
       "name": "get_vote_details",
-      "description": "Per-district Basel-Stadt results (Basel, Riehen, Bettingen, abroad) for one vote. Give vote_title and/or date",
+      "description": "One national popular vote in detail: totals, type, themes and the result in each of the 26 cantons. Give id from search_votes, or vote_title and/or date.",
       "inputSchema": {
         "type": "object",
         "properties": {
+          "id": {
+            "type": "number",
+            "description": "Vote id from search_votes or get_voting_results"
+          },
           "vote_title": {
             "type": "string",
             "description": "Partial title, e.g. CO2-Gesetz"
           },
           "date": {
             "type": "string",
-            "description": "YYYY-MM-DD"
+            "description": "Vote date, YYYY-MM-DD"
+          },
+          "lang": {
+            "type": "string",
+            "enum": [
+              "en",
+              "de",
+              "fr",
+              "it",
+              "rm"
+            ],
+            "description": "Title language: en (default), de, fr, it or rm"
           }
         }
       }

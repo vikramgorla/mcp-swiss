@@ -26,7 +26,7 @@ By default the server lists swiss_search_tools, swiss_call_tool, swiss_list_modu
 - snb (3): SNB exchange rates and history. Tools: list_currencies, get_exchange_rate, get_exchange_rate_history
 - recycling (3): Zurich waste collection dates and types. Tools: get_waste_collection, list_waste_types, get_waste_calendar
 - news (2): SRF news headlines and search. Tools: get_swiss_news, search_swiss_news
-- voting (3): Popular vote results from Basel-Stadt open data. Tools: get_voting_results, search_votes, get_vote_details
+- voting (3): Swiss national popular vote results since 1848, with the result in every canton (BFS). Tools: get_voting_results, search_votes, get_vote_details
 - dams (3): Swiss dams and reservoirs. Tools: search_dams, get_dams_by_canton, get_dam_details
 - hiking (2): Hiking trail closures. Tools: get_trail_closures, get_trail_closures_nearby
 - realestate (3): Property price and rent indices, real-estate datasets. Tools: get_property_price_index, search_real_estate_data, get_rent_index

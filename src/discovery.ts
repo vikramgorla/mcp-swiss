@@ -292,7 +292,10 @@ const CONCEPTS: Array<[string, string[]]> = [
   ["mp mps politician politicians councillor councillors representative representatives " +
     "deputy deputies nationalrat standerat", ["parliament", "members"]],
   ["bill bills law laws motion", ["parliament", "business"]],
-  ["vote votes referendum referendums initiative ballot abstimmung", ["vote", "popular"]],
+  ["vote votes voted voting referendum referendums initiative initiatives ballot abstimmung abstimmungen " +
+    "abstimmungsresultate volksabstimmung votation votations votazione votazioni rejected accepted approved passed pass abgestimmt " +
+    "angenommen abgelehnt ständemehr staendemehr stimmbeteiligung yes",
+    ["vote", "voting", "popular"]],
   ["election elections", ["voting", "parliament"]],
   ["money currency currencies chf franc francs dollar dollars euro euros usd eur gbp pound jpy yen " +
     "convert conversion", ["exchange", "snb"]],
