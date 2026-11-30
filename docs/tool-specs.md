@@ -571,7 +571,7 @@ No parameters required.
 
 **Module:** Weather / Hydrology  
 **API source:** `https://data.geo.admin.ch/api/stac/v1/collections/ch.meteoschweiz.ogd-local-forecasting` (MeteoSwiss local forecast, Open Government Data)  
-**Description:** The official MeteoSwiss local forecast (the same one the MeteoSwiss app shows) for a Swiss postcode, town, weather station or coordinates: up to 9 days of daily high and low temperature, rain and expected weather.
+**Description:** The official MeteoSwiss local forecast (the same one the MeteoSwiss app shows) for a Swiss postcode, town, weather station or coordinates: up to 9 days of daily high and low temperature, rain and expected weather, or an hour-by-hour forecast for the next 48 hours.
 
 ### Input
 
@@ -581,6 +581,7 @@ No parameters required.
 | lat | number | ❌ | Latitude; uses the nearest postcode centre or station |
 | lon | number | ❌ | Longitude, with `lat` |
 | days | number | ❌ | Days to return, today included (1–9, default 5) |
+| hours | number | ❌ | Hour-by-hour forecast for the next N hours (1–48) instead of days |
 | language | string | ❌ | Weather descriptions in `en` (default), `de`, `fr` or `it` |
 
 ### Output
@@ -601,6 +602,7 @@ No parameters required.
 
 - About 5,800 forecast points: every postcode centre, ~170 SwissMetNet stations and selected mountain points. A town name resolves to its postcode centre first.
 - Uses the newest hourly run that has all four daily files (`tre200px`, `tre200pn`, `rka150p0`, `jp2000d0`); files are cached until the next run, so the first call takes a few seconds and later ones are instant.
+- With `hours`, the response has `hours` instead of `days`: `{ "time": "2026-11-30 06:00", "weather": "slightly overcast", "symbol_code": 102, "temp_c": 4.2, "precipitation_mm": 0 }` per hour, starting with the current hour. Times are Swiss local time; temperature is the hourly mean and precipitation the total for the hour ending at that time. The hourly files (`tre200h0`, `rre150h0`, `jww003i0`) are ~30 MB each, so they are streamed, only the asked point's next 48 hours are kept, and reading stops once those are found (about 1–2 s for the first call, then cached per run and point).
 - `symbol_code` is the MeteoSwiss weather symbol (1–42 day, 101–142 night). Descriptions are the official MeteoSwiss texts (BSD 3-Clause, © MeteoSwiss); the MeteoSwiss pictograms themselves may not be reused.
 
 ---

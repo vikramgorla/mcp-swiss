@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
-import { buildUrl, fetchJSON, httpFetch, USER_AGENT, VERSION } from '../../src/utils/http.js';
+import { buildUrl, fetchJSON, fetchLatin1Text, httpFetch, USER_AGENT, VERSION } from '../../src/utils/http.js';
 import { cached } from '../../src/utils/cache.js';
 
 afterEach(() => {
@@ -139,6 +139,25 @@ describe('fetchJSON', () => {
     expect(opts.headers['X-Custom']).toBe('header');
     expect(opts.headers['Accept']).toBe('application/json');
     expect(opts.headers['User-Agent']).toBe(USER_AGENT);
+  });
+});
+
+describe('fetchLatin1Text', () => {
+  it('decodes ISO-8859-1 bodies, keeping umlauts and accents', async () => {
+    const body = Buffer.from('point_name\nSäntis;Genève\n', 'latin1');
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      statusText: 'OK',
+      arrayBuffer: () => Promise.resolve(body.buffer.slice(body.byteOffset, body.byteOffset + body.byteLength)),
+    }));
+
+    expect(await fetchLatin1Text('https://example.com/x.csv')).toBe('point_name\nSäntis;Genève\n');
+  });
+
+  it('throws on a non-2xx status like the other helpers', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, status: 404, statusText: 'Not Found' }));
+    await expect(fetchLatin1Text('https://example.com/missing.csv')).rejects.toThrow('HTTP 404');
   });
 });
 

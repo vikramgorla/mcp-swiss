@@ -9,6 +9,13 @@ Versioning: [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-11-30
+
+### Added
+
+- `get_weather_forecast` can give an hour-by-hour forecast: pass `hours` (1–48) to get the temperature, rain and expected weather for each hour from now, in Swiss local time. It reads the same official MeteoSwiss local forecast, keeping only the asked place, so the first answer takes a second or two.
+- Search finds the forecast for more everyday questions about rain and the time of day in German, French and Italian ("Regnet es heute Abend in Thun", "quando smette di piovere a Locarno", "fait-il beau cet après-midi à Sion").
+
 ## [0.11.0] - 2026-11-23
 
 ### Added
