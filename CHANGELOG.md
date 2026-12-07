@@ -9,6 +9,8 @@ Versioning: [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ## [Unreleased]
 
+## [0.14.0] - 2026-12-07
+
 ### Added
 
 - `get_fire_danger`: today's forest fire danger (level 1 low to 5 very high) and any cantonal fire ban, for a town, postcode, coordinates or canton, in English, German, French or Italian. With no place it lists the regions where danger is raised or fire measures are in force. Data: FOEN/BAFU forest fire danger and cantonal prevention measures on geo.admin.ch.
@@ -241,6 +243,7 @@ Ported from [netadvanced/mcp-swiss-ng](https://github.com/netadvanced/mcp-swiss-
 - Geodata identify: corrected path to `/all/MapServer/identify` with WGS84 coordinates directly
 - ESLint config: renamed to `.mjs` extension (ESM import requires explicit module type)
 
-[Unreleased]: https://github.com/vikramgorla/mcp-swiss/compare/v0.9.0...HEAD
+[Unreleased]: https://github.com/vikramgorla/mcp-swiss/compare/v0.14.0...HEAD
+[0.14.0]: https://github.com/vikramgorla/mcp-swiss/compare/v0.13.0...v0.14.0
 [0.9.0]: https://github.com/vikramgorla/mcp-swiss/compare/v0.8.2...v0.9.0
 [0.1.0]: https://github.com/vikramgorla/mcp-swiss/releases/tag/v0.1.0
