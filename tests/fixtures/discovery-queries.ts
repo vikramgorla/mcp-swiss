@@ -26,6 +26,11 @@ export const DISCOVERY_QUERIES: Record<string, string[]> = {
     "Regnet es heute Abend in Thun", "quando smette di piovere a Locarno",
     "fait-il beau cet après-midi à Sion", "need a jacket at 7am in Aarau?",
   ],
+  get_fire_danger: [
+    "forest fire danger in Ticino", "is there a fire ban in Valais", "can I make a campfire near Locarno tonight",
+    "Waldbrandgefahr Graubünden", "Feuerverbot im Kanton Bern", "danger d'incendie de forêt dans le Jura",
+    "is it safe to barbecue in the woods near Lugano",
+  ],
   list_weather_stations: ["which MeteoSwiss weather stations exist", "weather station codes"],
   get_weather_history: ["weather last week in Geneva", "past temperatures at a weather station"],
   get_water_level: ["Rhine river level in Basel", "lake Geneva water temperature", "how high is the Aare in Bern"],

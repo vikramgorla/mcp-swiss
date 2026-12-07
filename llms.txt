@@ -1,6 +1,6 @@
 # mcp-swiss
 
-> Swiss public data MCP server: 96 read-only tools in 27 modules, no API keys.
+> Swiss public data MCP server: 97 read-only tools in 27 modules, no API keys.
 
 By default the server lists swiss_search_tools, swiss_call_tool, swiss_list_modules, get_connections and get_departures. Search for any other tool in plain words, then call it with swiss_call_tool. Use --mode full to list every tool directly.
 
@@ -13,7 +13,7 @@ By default the server lists swiss_search_tools, swiss_call_tool, swiss_list_modu
 ## Modules (27)
 
 - transport (5): SBB and public transport: stations, connections, departures, arrivals. Tools: search_stations, get_connections, get_departures, get_arrivals, get_nearby_stations
-- weather (7): MeteoSwiss weather forecast and current conditions, BAFU river and lake levels. Tools: get_weather, list_weather_stations, get_weather_history, get_water_level, list_hydro_stations, get_water_history, get_weather_forecast
+- weather (8): MeteoSwiss weather forecast and current conditions, BAFU river and lake levels, forest fire danger. Tools: get_weather, list_weather_stations, get_weather_history, get_water_level, list_hydro_stations, get_water_history, get_weather_forecast, get_fire_danger
 - geodata (6): swisstopo geocoding, places, municipalities, solar potential. Tools: geocode, reverse_geocode, search_places, get_solar_potential, identify_location, get_municipality
 - companies (5): ZEFIX commercial register: companies, cantons, legal forms. Tools: search_companies, get_company, search_companies_by_locality, list_cantons, list_legal_forms
 - holidays (3): Public and school holidays by canton. Tools: get_public_holidays, get_school_holidays, is_holiday_today

@@ -10,7 +10,7 @@
 ## Table of Contents
 
 - [Transport Module (5 tools)](#transport-module)
-- [Weather & Hydrology Module (7 tools)](#weather--hydrology-module)
+- [Weather & Hydrology Module (8 tools)](#weather--hydrology-module)
 - [Geodata Module (6 tools)](#geodata-module)
 - [Companies Module (5 tools)](#companies-module)
 - [Holidays Module (3 tools)](#holidays-module)
@@ -604,6 +604,48 @@ No parameters required.
 - Uses the newest hourly run that has all four daily files (`tre200px`, `tre200pn`, `rka150p0`, `jp2000d0`); files are cached until the next run, so the first call takes a few seconds and later ones are instant.
 - With `hours`, the response has `hours` instead of `days`: `{ "time": "2026-11-30 06:00", "weather": "slightly overcast", "symbol_code": 102, "temp_c": 4.2, "precipitation_mm": 0 }` per hour, starting with the current hour. Times are Swiss local time; temperature is the hourly mean and precipitation the total for the hour ending at that time. The hourly files (`tre200h0`, `rre150h0`, `jww003i0`) are ~30 MB each, so they are streamed, only the asked point's next 48 hours are kept, and reading stops once those are found (about 1–2 s for the first call, then cached per run and point).
 - `symbol_code` is the MeteoSwiss weather symbol (1–42 day, 101–142 night). Descriptions are the official MeteoSwiss texts (BSD 3-Clause, © MeteoSwiss); the MeteoSwiss pictograms themselves may not be reused.
+
+---
+
+## `get_fire_danger`
+
+**Module:** Weather / Hydrology  
+**API source:** `https://data.geo.admin.ch/ch.bafu.gefahren-waldbrand_warnung/…_2056.geojson` and `https://data.geo.admin.ch/ch.bafu.gefahren-waldbrand_praeventionsmassnahmen_kantone/…_2056.geojson` (FOEN/BAFU, geo.admin.ch open data); places via `https://api3.geo.admin.ch/rest/services/api/SearchServer`  
+**Description:** Today's forest fire danger (level 1 low to 5 very high) and the fire measures the canton has in force (none, a warning, or a ban on fires in or near the forest), for a town, postcode, coordinates or canton. With no place, a national summary of the regions with raised danger or measures in force.
+
+### Input
+
+| Parameter | Type | Required | Description |
+|-----------|------|----------|-------------|
+| location | string | ❌ | Town, postcode or place (`Locarno`, `3920`, `Monte Generoso`) |
+| lat | number | ❌ | Latitude (WGS84), instead of `location` |
+| lon | number | ❌ | Longitude, with `lat` |
+| canton | string | ❌ | Two-letter canton code (`TI`, `VS`, also `FL`) to list all its warning regions |
+| language | string | ❌ | Region names and texts in `en` (default), `de`, `fr` or `it` |
+
+### Output
+
+For a place or coordinates:
+
+```json
+{
+  "place": "Locarno (TI)",
+  "region": { "id": 2101, "name": "Central Ticino (TI)", "canton": "TI" },
+  "danger": { "level": 2, "label": "Moderate danger" },
+  "fire_measures": { "level": 1, "in_force": false, "label": "No measures in force", "details": "Fire possible, due caution to be exercised in all cases" },
+  "valid_from": "2026-12-03T12:08:06.979+01:00",
+  "source": { "provider": "Source: FOEN/BAFU forest fire danger and cantonal fire measures (map.geo.admin.ch)", "more": "https://www.waldbrandgefahr.ch" }
+}
+```
+
+With `canton`: `{ canton, highest_level, measures_in_force, regions: [{ name, canton, danger_level, measures }] }`, highest danger first. With nothing: `{ scope, highest_level, regions_by_level, raised_or_restricted: [...], note }`, listing only regions above level 1 or with measures in force.
+
+### Notes
+
+- About 140 warning regions covering Switzerland and Liechtenstein. Both layers share region ids and are cached for 30 minutes; BAFU updates them at most a few times a day.
+- Measure levels come from the cantons: 1 no measures, 2 warning to take care with fires, 3 conditional ban on fires in or near the forest, and higher levels for stricter bans. `label` and `details` are the official texts in the asked language.
+- Places are matched by swisstopo search in LV95. When there is no exact match the answer carries a `note` naming the closest place found.
+- A point outside every region (abroad, or on a lake) returns an error suggesting a nearby town or a canton.
 
 ---
 

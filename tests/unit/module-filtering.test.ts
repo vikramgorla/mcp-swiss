@@ -60,12 +60,12 @@ describe("Module Registry", () => {
     }
   });
 
-  it("total tool count should be 96", () => {
+  it("total tool count should be 97", () => {
     const total = Object.values(moduleRegistry).reduce(
       (sum, m) => sum + m.tools.length,
       0
     );
-    expect(total).toBe(96);
+    expect(total).toBe(97);
   });
 });
 
