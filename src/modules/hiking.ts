@@ -12,6 +12,9 @@
  */
 
 import { fetchJSON, buildUrl } from "../utils/http.js";
+import { wgs84ToLv95 } from "../utils/geo.js";
+
+export { wgs84ToLv95 };
 
 const BASE = "https://api3.geo.admin.ch/rest/services/api/MapServer";
 const LAYER = "ch.astra.wanderland-sperrungen_umleitungen";
@@ -53,27 +56,6 @@ interface SlimClosure {
   type: string;
   type_raw: string;
   description: string;
-}
-
-// ── Coordinate conversion (WGS84 → LV95) ────────────────────────────────────
-
-export function wgs84ToLv95(lat: number, lon: number): [number, number] {
-  const latAux = (lat * 3600 - 169028.66) / 10000;
-  const lonAux = (lon * 3600 - 26782.5) / 10000;
-  const e =
-    2600072.37 +
-    211455.93 * lonAux -
-    10938.51 * lonAux * latAux -
-    0.36 * lonAux * latAux * latAux -
-    44.54 * lonAux * lonAux * lonAux;
-  const n =
-    1200147.07 +
-    308807.95 * latAux +
-    3745.25 * lonAux * lonAux +
-    76.63 * latAux * latAux -
-    194.56 * lonAux * lonAux * latAux +
-    119.79 * latAux * latAux * latAux;
-  return [e, n];
 }
 
 // ── Helpers ──────────────────────────────────────────────────────────────────

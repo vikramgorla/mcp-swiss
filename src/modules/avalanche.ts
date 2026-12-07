@@ -15,6 +15,7 @@
  */
 
 import { fetchJSON, buildUrl } from "../utils/http.js";
+import { geometryContains } from "../utils/geo.js";
 
 const BASE = "https://aws.slf.ch/api";
 
@@ -321,30 +322,8 @@ function sourceLinks(lang: string) {
   };
 }
 
-/** Ray casting against one linear ring, in [lon, lat] order. */
-function inRing(lon: number, lat: number, ring: number[][]): boolean {
-  let inside = false;
-  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
-    const [xi, yi] = ring[i];
-    const [xj, yj] = ring[j];
-    if (yi > lat !== yj > lat && lon < ((xj - xi) * (lat - yi)) / (yj - yi) + xi) inside = !inside;
-  }
-  return inside;
-}
-
-function inPolygon(lon: number, lat: number, rings: number[][][]): boolean {
-  if (!rings.length || !inRing(lon, lat, rings[0])) return false;
-  return !rings.slice(1).some((hole) => inRing(lon, lat, hole));
-}
-
 function featureContains(feature: CaamlFeature, lon: number, lat: number): boolean {
-  const geometry = feature.geometry;
-  if (!geometry?.coordinates) return false;
-  if (geometry.type === "Polygon") return inPolygon(lon, lat, geometry.coordinates as number[][][]);
-  if (geometry.type === "MultiPolygon") {
-    return (geometry.coordinates as number[][][][]).some((poly) => inPolygon(lon, lat, poly));
-  }
-  return false;
+  return geometryContains(feature.geometry, lon, lat);
 }
 
 function hasBulletinData(b: CaamlBulletin | undefined): boolean {
