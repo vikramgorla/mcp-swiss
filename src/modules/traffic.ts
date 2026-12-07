@@ -1,4 +1,5 @@
 import { fetchJSON, buildUrl } from "../utils/http.js";
+import { wgs84ToLv95 } from "../utils/geo.js";
 
 const GEO_ADMIN = "https://api3.geo.admin.ch/rest/services/api/MapServer";
 const TRAFFIC_LAYER = "ch.astra.strassenverkehrszaehlung-uebergeordnet";
@@ -41,27 +42,6 @@ interface FindResponse {
 
 interface IdentifyResponse {
   results: TrafficFeature[];
-}
-
-// ── LV95 coordinate conversion ────────────────────────────────────────────────
-
-function wgs84ToLv95(lat: number, lon: number): [number, number] {
-  const latAux = (lat * 3600 - 169028.66) / 10000;
-  const lonAux = (lon * 3600 - 26782.5) / 10000;
-  const e =
-    2600072.37 +
-    211455.93 * lonAux -
-    10938.51 * lonAux * latAux -
-    0.36 * lonAux * latAux * latAux -
-    44.54 * lonAux * lonAux * lonAux;
-  const n =
-    1200147.07 +
-    308807.95 * latAux +
-    3745.25 * lonAux * lonAux +
-    76.63 * latAux * latAux -
-    194.56 * lonAux * lonAux * latAux +
-    119.79 * latAux * latAux * latAux;
-  return [Math.round(e), Math.round(n)];
 }
 
 // ── Slim result helpers ───────────────────────────────────────────────────────
@@ -188,7 +168,7 @@ export async function handleTraffic(name: string, args: Record<string, unknown>)
       const lon = args.lon as number;
       const radius = Math.min(50000, Math.max(1, Number(args.radius) || 5000));
 
-      const [e, n] = wgs84ToLv95(lat, lon);
+      const [e, n] = wgs84ToLv95(lat, lon).map(Math.round);
 
       // An LV95 box around the point, then filter by true distance. Passing the
       // radius as `tolerance` made this a nationwide search: tolerance counts
