@@ -9,6 +9,11 @@ Versioning: [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ## [Unreleased]
 
+### Security
+
+- `cross-spawn` 7.0.6 → 7.1.2 (critical, Windows command and argument injection: GHSA-ghv9-86vm-4v8m, GHSA-m6qr-m48x-3xhh, GHSA-w3gc-668g-rf8f). It comes in through the MCP SDK's stdio client, which mcp-swiss never runs, but it is installed with the package, so audits flagged it.
+- `minimatch` 11.0.9 → 11.0.10 (low, development only: GHSA-3924-r96c-gp9w).
+
 ## [0.13.0] - 2026-11-30
 
 The voting tools now answer for the whole of Switzerland instead of Basel-Stadt. If you relied on `get_vote_details` returning Basel-Stadt's districts (Basel, Riehen, Bettingen), it now returns the 26 cantons instead; see Changed below.
