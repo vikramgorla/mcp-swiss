@@ -9,4 +9,4 @@ The maintenance pass reviews these and ports useful work with credit (see `.clau
 | [iflow-mcp/vikramgorla-mcp-swiss](https://github.com/iflow-mcp/vikramgorla-mcp-swiss) | upstream as of 2026-03-15 | Mirror, no commits of its own. |
 | [ElishaKay/mcp-swiss](https://github.com/ElishaKay/mcp-swiss) | upstream as of 2026-03-15 | No commits of its own. |
 
-Reviewed 2026-11-30. Review every branch of a fork (`git ls-remote`), not only the default branch.
+Reviewed 2026-12-07: every branch of netadvanced/mcp-swiss-ng is still at the commits above, and the other forks have not been pushed since. Review every branch of a fork (`git ls-remote`), not only the default branch.
