@@ -9,6 +9,18 @@ Versioning: [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ## [Unreleased]
 
+## [0.14.0] - 2026-12-07
+
+### Added
+
+- `get_fire_danger`: today's forest fire danger (level 1 low to 5 very high) and any cantonal fire ban, for a town, postcode, coordinates or canton, in English, German, French or Italian. With no place it lists the regions where danger is raised or fire measures are in force. Data: FOEN/BAFU forest fire danger and cantonal prevention measures on geo.admin.ch.
+- Search finds it for everyday questions about barbecues, campfires and fire bans in all four languages ("can I make a campfire near Locarno", "Feuerverbot im Kanton Bern", "danger d'incendie de forêt dans le Jura").
+
+### Security
+
+- `cross-spawn` 7.0.6 → 7.1.2 (critical, Windows command and argument injection: GHSA-ghv9-86vm-4v8m, GHSA-m6qr-m48x-3xhh, GHSA-w3gc-668g-rf8f). It comes in through the MCP SDK's stdio client, which mcp-swiss never runs, but it is installed with the package, so audits flagged it.
+- `minimatch` 11.0.9 → 11.0.10 (low, development only: GHSA-3924-r96c-gp9w).
+
 ## [0.13.0] - 2026-11-30
 
 The voting tools now answer for the whole of Switzerland instead of Basel-Stadt. If you relied on `get_vote_details` returning Basel-Stadt's districts (Basel, Riehen, Bettingen), it now returns the 26 cantons instead; see Changed below.
@@ -231,6 +243,7 @@ Ported from [netadvanced/mcp-swiss-ng](https://github.com/netadvanced/mcp-swiss-
 - Geodata identify: corrected path to `/all/MapServer/identify` with WGS84 coordinates directly
 - ESLint config: renamed to `.mjs` extension (ESM import requires explicit module type)
 
-[Unreleased]: https://github.com/vikramgorla/mcp-swiss/compare/v0.9.0...HEAD
+[Unreleased]: https://github.com/vikramgorla/mcp-swiss/compare/v0.14.0...HEAD
+[0.14.0]: https://github.com/vikramgorla/mcp-swiss/compare/v0.13.0...v0.14.0
 [0.9.0]: https://github.com/vikramgorla/mcp-swiss/compare/v0.8.2...v0.9.0
 [0.1.0]: https://github.com/vikramgorla/mcp-swiss/releases/tag/v0.1.0

@@ -276,6 +276,10 @@ const CONCEPTS: Array<[string, string[]]> = [
   ["ski skiing piste freeride offpiste", ["snow", "avalanche"]],
   ["quake quakes tremor seismic", ["earthquakes"]],
   ["allergy allergies sneezing", ["pollen"]],
+  ["wildfire wildfires campfire campfires bonfire bonfires barbecue bbq grill grilling grillieren grillen " +
+    "bräteln braten feuer feuerverbot waldbrand waldbrandgefahr waldbrände brand " +
+    "feu feux incendie incendies fuoco fuochi incendio incendi boschivi forest forests wald forêt bosco " +
+    "lagerfeuer grillverbot grillade grillades burn burning drought trockenheit", ["fire", "danger"]],
   ["smog pollution ozone particulate", ["air", "quality"]],
   ["hike hikes hiking trail trails path paths walk", ["trail", "hiking"]],
   ["reservoir reservoirs", ["dams"]],

@@ -16,10 +16,10 @@
 
 </div>
 
-An [MCP](https://modelcontextprotocol.io) server that gives Claude, Copilot, Cursor and other assistants 96 tools across 27 modules for Swiss public data:
+An [MCP](https://modelcontextprotocol.io) server that gives Claude, Copilot, Cursor and other assistants 97 tools across 27 modules for Swiss public data:
 
 - **Getting around:** SBB and PostBus timetables, live departures, station passengers, punctuality and step-free access, road traffic counts
-- **Weather and nature:** MeteoSwiss daily and hourly forecasts, current weather and measurements, river and lake levels, avalanche bulletins, snow, pollen, air quality, earthquakes, dams, hiking trail closures
+- **Weather and nature:** MeteoSwiss daily and hourly forecasts, current weather and measurements, river and lake levels, forest fire danger and fire bans, avalanche bulletins, snow, pollen, air quality, earthquakes, dams, hiking trail closures
 - **Places:** geocoding, places, municipalities, postcodes, rooftop solar potential, the federal buildings register, every geo.admin map layer
 - **Society and economy:** the commercial register, public and school holidays, federal and cantonal parliament, national popular votes since 1848 by canton and municipality (live on voting Sundays), population, property and consumer prices, SNB exchange rates, electricity tariffs, SRF news, Zurich waste collection, the opendata.swiss catalogue
 
@@ -52,7 +52,7 @@ Requires Node.js 20 or later. Per-app steps, Docker images and the Streamable HT
 
 ## How tools are listed
 
-**You don't need to configure anything.** Out of the box, mcp-swiss lists five tools instead of 96 and tells the model how to reach the rest. That costs about 1,200 tokens per conversation instead of about 12,300.
+**You don't need to configure anything.** Out of the box, mcp-swiss lists five tools instead of 97 and tells the model how to reach the rest. That costs about 1,200 tokens per conversation instead of about 12,500.
 
 | Listed by default | What it does |
 |---|---|
@@ -68,7 +68,7 @@ The server's `instructions` (which apps add to the model's context) list every m
 | *(nothing)* | Search mode, as above |
 | `--modules transport,weather` | Only those modules, listed directly (`--list-modules` shows all 27) |
 | `--preset commuter` | A ready-made set: `commuter`, `outdoor`, `business`, `citizen`, `minimal` (`--list-presets`) |
-| `--mode full` or `MCP_SWISS_MODE=full` | All 96 tools listed directly. Fine in apps that already load tools on demand, such as Claude Code |
+| `--mode full` or `MCP_SWISS_MODE=full` | All 97 tools listed directly. Fine in apps that already load tools on demand, such as Claude Code |
 | `--discovery` | Search mode even when modules are chosen |
 | `--pin get_weather,geocode` / `--pin none` | Different tools next to the search tools, or only the three |
 
