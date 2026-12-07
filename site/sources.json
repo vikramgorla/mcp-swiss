@@ -18,5 +18,6 @@
   { "name": "MeteoSwiss open data", "url": "https://www.meteoswiss.admin.ch/services-and-publications/service/open-data.html", "data": "Local daily and hourly weather forecasts, pollen and SwissMetNet station measurements (Source: MeteoSwiss)" },
   { "name": "opendata.swiss", "url": "https://opendata.swiss", "data": "National open data catalogue" },
   { "name": "Federal Chancellery VoteInfo", "url": "https://opendata.swiss/en/dataset/echtzeitdaten-am-abstimmungstag-zu-eidgenoessischen-abstimmungsvorlagen", "data": "Vote-day results by canton and municipality since 1981" },
+  { "name": "FOEN/BAFU forest fire danger", "url": "https://www.waldbrandgefahr.ch", "data": "Daily forest fire danger and cantonal fire measures by warning region" },
   { "name": "SBB Open Data", "url": "https://data.sbb.ch/", "data": "Station passengers, punctuality and platform accessibility" }
 ]

@@ -306,6 +306,41 @@
       }
     },
     {
+      "name": "get_fire_danger",
+      "description": "Forest fire danger today (level 1 low to 5 very high) and any cantonal fire ban, for a Swiss town, postcode, coordinates or canton; with no place, the regions with raised danger or measures in force. Use before a barbecue or campfire outdoors.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "location": {
+            "type": "string",
+            "description": "Town, postcode or place (\"Locarno\", \"3920\", \"Monte Generoso\")"
+          },
+          "lat": {
+            "type": "number",
+            "description": "Latitude (WGS84), instead of location"
+          },
+          "lon": {
+            "type": "number",
+            "description": "Longitude (WGS84), with lat"
+          },
+          "canton": {
+            "type": "string",
+            "description": "Two-letter canton code (\"TI\", \"VS\") to list all its warning regions"
+          },
+          "language": {
+            "type": "string",
+            "enum": [
+              "en",
+              "de",
+              "fr",
+              "it"
+            ],
+            "description": "Region names and texts in en (default), de, fr or it"
+          }
+        }
+      }
+    },
+    {
       "name": "geocode",
       "description": "Address or place name to WGS84 coordinates (swisstopo)",
       "inputSchema": {

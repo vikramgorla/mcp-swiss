@@ -1,6 +1,7 @@
 import { transportTools, handleTransport } from "./modules/transport.js";
 import { weatherTools, handleWeather } from "./modules/weather.js";
 import { forecastTools, handleForecast } from "./modules/forecast.js";
+import { fireDangerTools, handleFireDanger } from "./modules/firedanger.js";
 import { geodataTools, handleGeodata } from "./modules/geodata.js";
 import { companiesTools, handleCompanies } from "./modules/companies.js";
 import { holidaysTools, handleHolidays } from "./modules/holidays.js";
@@ -45,9 +46,14 @@ export interface ModuleEntry {
 export const moduleRegistry: Record<string, ModuleEntry> = {
   transport:   { description: "SBB and public transport: stations, connections, departures, arrivals", tools: transportTools, handler: handleTransport },
   weather:     {
-    description: "MeteoSwiss weather forecast and current conditions, BAFU river and lake levels",
-    tools: [...weatherTools, ...forecastTools],
-    handler: (name, args) => (name === "get_weather_forecast" ? handleForecast(name, args) : handleWeather(name, args)),
+    description: "MeteoSwiss weather forecast and current conditions, BAFU river and lake levels, forest fire danger",
+    tools: [...weatherTools, ...forecastTools, ...fireDangerTools],
+    handler: (name, args) =>
+      name === "get_weather_forecast"
+        ? handleForecast(name, args)
+        : name === "get_fire_danger"
+          ? handleFireDanger(name, args)
+          : handleWeather(name, args),
   },
   geodata:     { description: "swisstopo geocoding, places, municipalities, solar potential", tools: geodataTools, handler: handleGeodata },
   companies:   { description: "ZEFIX commercial register: companies, cantons, legal forms", tools: companiesTools, handler: handleCompanies },

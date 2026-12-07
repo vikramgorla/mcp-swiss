@@ -6,7 +6,7 @@ The recurring maintenance routine is in `.claude/agents/maintainer.md`.
 
 ## What this project is
 
-A zero-API-key MCP server for Swiss open data: 27 modules and 95 tools as of 0.10.x, published to npm (`mcp-swiss`), the MCP Registry (`server.json`), Docker and `.mcpb`. Every tool is a read-only lookup against a public Swiss source.
+A zero-API-key MCP server for Swiss open data: 27 modules and 97 tools as of 0.14.x, published to npm (`mcp-swiss`), the MCP Registry (`server.json`), Docker and `.mcpb`. Every tool is a read-only lookup against a public Swiss source.
 
 ## Hard rules
 

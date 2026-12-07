@@ -9,6 +9,11 @@ Versioning: [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ## [Unreleased]
 
+### Added
+
+- `get_fire_danger`: today's forest fire danger (level 1 low to 5 very high) and any cantonal fire ban, for a town, postcode, coordinates or canton, in English, German, French or Italian. With no place it lists the regions where danger is raised or fire measures are in force. Data: FOEN/BAFU forest fire danger and cantonal prevention measures on geo.admin.ch.
+- Search finds it for everyday questions about barbecues, campfires and fire bans in all four languages ("can I make a campfire near Locarno", "Feuerverbot im Kanton Bern", "danger d'incendie de forêt dans le Jura").
+
 ### Security
 
 - `cross-spawn` 7.0.6 → 7.1.2 (critical, Windows command and argument injection: GHSA-ghv9-86vm-4v8m, GHSA-m6qr-m48x-3xhh, GHSA-w3gc-668g-rf8f). It comes in through the MCP SDK's stdio client, which mcp-swiss never runs, but it is installed with the package, so audits flagged it.
