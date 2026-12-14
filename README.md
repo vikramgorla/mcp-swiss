@@ -52,7 +52,7 @@ Requires Node.js 20 or later. Per-app steps, Docker images and the Streamable HT
 
 ## How tools are listed
 
-**You don't need to configure anything.** Out of the box, mcp-swiss lists five tools instead of 98 and tells the model how to reach the rest. That costs about 1,200 tokens per conversation instead of about 12,500.
+**You don't need to configure anything.** Out of the box, mcp-swiss lists five tools instead of 98 and tells the model how to reach the rest. That costs about 1,200 tokens per conversation instead of about 12,700.
 
 | Listed by default | What it does |
 |---|---|
