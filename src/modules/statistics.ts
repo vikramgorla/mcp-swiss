@@ -1,7 +1,13 @@
 import { fetchJSON, buildUrl } from "../utils/http.js";
+import {
+  CKAN_BASE,
+  ellipsize,
+  localizedText,
+  type CkanPackageResult,
+  type CkanSearchResult,
+} from "../utils/ckan.js";
 
 const PXWEB_BASE = "https://www.pxweb.bfs.admin.ch/api/v1/en";
-const CKAN_BASE = "https://ckan.opendata.swiss/api/3/action";
 const POPULATION_TABLE = "px-x-0102010000_101";
 const BFS_ORG = "bundesamt-fur-statistik-bfs";
 
@@ -79,47 +85,7 @@ interface PxWebResponse {
   metadata: unknown[];
 }
 
-interface CkanResource {
-  name: string | Record<string, string>;
-  format: string;
-  url: string;
-  description?: string | Record<string, string>;
-}
-
-interface CkanPackage {
-  id: string;
-  name: string;
-  title: string | Record<string, string>;
-  description?: string | Record<string, string>;
-  notes?: string | Record<string, string>;
-  keywords?: Record<string, string[]>;
-  resources?: CkanResource[];
-  issued?: string;
-  metadata_modified?: string;
-  contact_points?: Array<{ name: string; email: string }>;
-  organization?: { title: string | Record<string, string> };
-}
-
-interface CkanSearchResult {
-  success: boolean;
-  result: {
-    count: number;
-    results: CkanPackage[];
-  };
-}
-
-interface CkanPackageResult {
-  success: boolean;
-  result: CkanPackage;
-}
-
 // ── Helpers ──────────────────────────────────────────────────────────────────
-
-function resolveText(val: string | Record<string, string> | undefined): string {
-  if (!val) return "";
-  if (typeof val === "string") return val;
-  return val.en || val.de || val.fr || val.it || Object.values(val)[0] || "";
-}
 
 /**
  * Lowercase, strip diacritics and flatten separators, so "Genève",
@@ -153,11 +119,6 @@ function resolveCantonCode(input: string): string | null {
     }
   }
   return null;
-}
-
-function truncate(str: string, maxLen: number): string {
-  if (str.length <= maxLen) return str;
-  return str.slice(0, maxLen - 3) + "...";
 }
 
 const POPULATION_URL = `${PXWEB_BASE}/${POPULATION_TABLE}/${POPULATION_TABLE}.px`;
@@ -423,8 +384,8 @@ async function handleSearchStatistics(args: Record<string, unknown>): Promise<st
 
   const results = data.result.results.map((pkg) => ({
     id: pkg.name,
-    title: resolveText(pkg.title),
-    description: truncate(resolveText(pkg.notes || pkg.description), 200),
+    title: localizedText(pkg.title),
+    description: ellipsize(localizedText(pkg.notes || pkg.description), 200),
     keywords: pkg.keywords?.en ?? pkg.keywords?.de ?? [],
     modified: pkg.metadata_modified?.slice(0, 10) ?? "",
   }));
@@ -451,18 +412,18 @@ async function handleGetStatistic(args: Record<string, unknown>): Promise<string
   const pkg = data.result;
 
   const resources = (pkg.resources ?? []).slice(0, 10).map((r) => ({
-    name: resolveText(r.name),
+    name: localizedText(r.name),
     format: r.format,
     url: r.url,
   }));
 
   const contact = pkg.contact_points?.[0];
-  const org = resolveText(pkg.organization?.title);
+  const org = localizedText(pkg.organization?.title);
 
   return JSON.stringify({
     id: pkg.name,
-    title: resolveText(pkg.title),
-    description: truncate(resolveText(pkg.notes || pkg.description), 500),
+    title: localizedText(pkg.title),
+    description: ellipsize(localizedText(pkg.notes || pkg.description), 500),
     keywords: pkg.keywords?.en ?? pkg.keywords?.de ?? [],
     issued: pkg.issued?.slice(0, 10) ?? "",
     modified: pkg.metadata_modified?.slice(0, 10) ?? "",

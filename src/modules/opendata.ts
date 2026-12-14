@@ -14,8 +14,8 @@
  */
 
 import { fetchJSON, buildUrl } from "../utils/http.js";
+import { CKAN_BASE, ellipsize } from "../utils/ckan.js";
 
-const CKAN_BASE = "https://ckan.opendata.swiss/api/3/action";
 const SOURCE = "opendata.swiss (CKAN)";
 
 // ── API types ────────────────────────────────────────────────────────────────
@@ -159,11 +159,6 @@ function resolveKeywords(keywords: Record<string, string[]> | undefined): string
   return out;
 }
 
-function truncate(value: string, maxLen: number): string {
-  if (value.length <= maxLen) return value;
-  return value.slice(0, maxLen - 3) + "...";
-}
-
 function clampLimit(value: unknown, fallback: number, max: number): number {
   const n = typeof value === "number" ? value : typeof value === "string" ? Number(value) : NaN;
   if (!Number.isFinite(n)) return fallback;
@@ -203,7 +198,7 @@ function slimResource(resource: CkanResource) {
     format: (resource.format || "").trim(),
     media_type: resource.media_type || undefined,
     byte_size: resource.byte_size && resource.byte_size > 0 ? resource.byte_size : undefined,
-    description: truncate(resolveText(resource.description), 180) || undefined,
+    description: ellipsize(resolveText(resource.description), 180) || undefined,
     url,
   };
 }
@@ -247,7 +242,7 @@ async function handleSearchOpendata(args: Record<string, unknown>): Promise<stri
   const results = (data.result.results ?? []).map((pkg) => ({
     id: pkg.name,
     title: resolveText(pkg.title) || pkg.name,
-    description: truncate(resolveText(pkg.notes || pkg.description), 240),
+    description: ellipsize(resolveText(pkg.notes || pkg.description), 240),
     organization: resolveText(pkg.organization?.title) || pkg.organization?.name || "",
     keywords: resolveKeywords(pkg.keywords),
     resource_count: pkg.num_resources ?? pkg.resources?.length ?? 0,
@@ -274,7 +269,7 @@ async function handleGetOpendataDataset(args: Record<string, unknown>): Promise<
     id: pkg.name,
     uuid: pkg.id,
     title: resolveText(pkg.title) || pkg.name,
-    description: truncate(resolveText(pkg.notes || pkg.description), 800),
+    description: ellipsize(resolveText(pkg.notes || pkg.description), 800),
     organization: resolveText(pkg.organization?.title) || pkg.organization?.name || "",
     organization_slug: pkg.organization?.name ?? "",
     keywords: resolveKeywords(pkg.keywords),
