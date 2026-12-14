@@ -9,6 +9,11 @@ Versioning: [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ## [Unreleased]
 
+### Added
+
+- `get_flood_danger`: the current flood danger (level 1 low to 5 very high) at about 177 official river and lake gauges, with the latest measurement and the levels at which danger rises, for a river, lake, town or station id. With nothing given it lists any gauges above level 1 in Switzerland. English and other-language names work ("Rhine", "Lake Geneva", "Genfersee"), and a town without its own gauge gets the gauges within 15 km. Data: FOEN/BAFU hydrological data, flood danger levels at gauging stations (hydrodaten.admin.ch), updated every 10 minutes.
+- Search finds it for everyday flood questions in four languages ("is there a flood risk on the Aare", "Hochwassergefahr am Rhein in Basel", "risque de crue du Rhône à Sion", "pericolo di piena del Ticino").
+
 ## [0.14.0] - 2026-12-07
 
 ### Added

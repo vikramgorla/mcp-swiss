@@ -341,6 +341,23 @@
       }
     },
     {
+      "name": "get_flood_danger",
+      "description": "Flood danger now (level 1 low to 5 very high) at official river and lake gauges, for a river, lake, town or station id; with nothing given, any gauges above level 1 in Switzerland. Use get_water_level for raw level and temperature readings.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "location": {
+            "type": "string",
+            "description": "River, lake, town or place (\"Aare\", \"Thunersee\", \"Basel\", \"Sion\"); gauges within 15 km of a town are used if none is named after it"
+          },
+          "station": {
+            "type": "string",
+            "description": "BAFU station id, e.g. \"2135\" (Aare, Bern) as used by get_water_level"
+          }
+        }
+      }
+    },
+    {
       "name": "geocode",
       "description": "Address or place name to WGS84 coordinates (swisstopo)",
       "inputSchema": {

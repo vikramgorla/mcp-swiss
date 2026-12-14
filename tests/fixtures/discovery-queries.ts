@@ -34,6 +34,10 @@ export const DISCOVERY_QUERIES: Record<string, string[]> = {
   list_weather_stations: ["which MeteoSwiss weather stations exist", "weather station codes"],
   get_weather_history: ["weather last week in Geneva", "past temperatures at a weather station"],
   get_water_level: ["Rhine river level in Basel", "lake Geneva water temperature", "how high is the Aare in Bern"],
+  get_flood_danger: [
+    "is there a flood risk on the Aare", "flood danger in Switzerland right now", "is Lake Thun about to flood",
+    "Hochwassergefahr am Rhein in Basel", "risque de crue du Rhône à Sion", "pericolo di piena del Ticino",
+  ],
   list_hydro_stations: ["list river measuring stations", "hydrological stations for lakes"],
   get_water_history: ["river level over the last month", "historical lake level Zurich"],
 
