@@ -3,21 +3,8 @@
  * swisstopo SearchServer. Levels change with the weather, so only shapes and
  * ranges are checked.
  */
-import { describe, it, expect, beforeAll } from "vitest";
+import { describe, it, expect } from "vitest";
 import { handleFloodDanger } from "../../src/modules/flooddanger.js";
-import { httpFetch } from "../../src/utils/http.js";
-
-// TEMPORARY diagnostic for CI: report how the source answers this runner.
-beforeAll(async () => {
-  const t0 = Date.now();
-  try {
-    const r = await httpFetch("https://www.hydrodaten.admin.ch/web-hydro-maps/hydro_sensor_warn_level.geojson", { rawStatus: true, retries: 0 });
-    const body = await r.text();
-    console.error(`DIAG status=${r.status} type=${r.headers.get("content-type")} server=${r.headers.get("server")} len=${body.length} ms=${Date.now() - t0} head=${JSON.stringify(body.slice(0, 160))}`);
-  } catch (e) {
-    console.error(`DIAG error after ${Date.now() - t0} ms: ${e instanceof Error ? `${e.name}: ${e.message} cause=${String((e as { cause?: unknown }).cause)}` : String(e)}`);
-  }
-}, 70000);
 
 const call = async (args: Record<string, unknown>) => {
   const raw = await handleFloodDanger("get_flood_danger", args);
