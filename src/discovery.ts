@@ -272,7 +272,9 @@ const CONCEPTS: Array<[string, string[]]> = [
     "hourly stündlich afternoon evening abend nachmittag soir soirée sera pomeriggio " +
     "après-midi apres-midi beau jacket coat", ["forecast", "weather"]],
   ["now currently right live", ["current", "conditions"]],
-  ["river rivers lake lakes aare rhine rhein rhone reuss limmat flood floods", ["water", "river", "hydro"]],
+  ["river rivers lake lakes aare rhine rhein rhone reuss limmat", ["water", "river", "hydro"]],
+  ["flood floods flooding flooded overflow hochwasser hochwassergefahr überschwemmung überschwemmungen " +
+    "inondation inondations crue crues piena piene alluvione esondazione", ["flood", "danger"]],
   ["ski skiing piste freeride offpiste", ["snow", "avalanche"]],
   ["quake quakes tremor seismic", ["earthquakes"]],
   ["allergy allergies sneezing", ["pollen"]],
