@@ -1,6 +1,6 @@
 # mcp-swiss Tool Specifications
 
-> Complete human + machine-readable specification for all 94 MCP tools.
+> Complete human + machine-readable specification for all 98 MCP tools.
 > Generated from source
 
 > **Tool listing:** by default the server lists a search tool and a few everyday tools, and the model searches for the rest. Use `--modules transport,weather`, `--preset commuter` or `--mode full` to list tools directly. See [How tools are listed](../README.md#how-tools-are-listed).
@@ -10,7 +10,7 @@
 ## Table of Contents
 
 - [Transport Module (5 tools)](#transport-module)
-- [Weather & Hydrology Module (8 tools)](#weather--hydrology-module)
+- [Weather & Hydrology Module (9 tools)](#weather--hydrology-module)
 - [Geodata Module (6 tools)](#geodata-module)
 - [Companies Module (5 tools)](#companies-module)
 - [Holidays Module (3 tools)](#holidays-module)
@@ -646,6 +646,49 @@ With `canton`: `{ canton, highest_level, measures_in_force, regions: [{ name, ca
 - Measure levels come from the cantons: 1 no measures, 2 warning to take care with fires, 3 conditional ban on fires in or near the forest, and higher levels for stricter bans. `label` and `details` are the official texts in the asked language.
 - Places are matched by swisstopo search in LV95. When there is no exact match the answer carries a `note` naming the closest place found.
 - A point outside every region (abroad, or on a lake) returns an error suggesting a nearby town or a canton.
+
+---
+
+## `get_flood_danger`
+
+**Module:** Weather / Hydrology  
+**API source:** `https://www.hydrodaten.admin.ch/web-hydro-maps/hydro_sensor_warn_level.geojson` (FOEN/BAFU hydrological data, the "danger levels" map on hydrodaten.admin.ch); places via `https://api3.geo.admin.ch/rest/services/api/SearchServer`  
+**Description:** The current flood danger level (1 no or minor danger to 5 very high) at BAFU river and lake gauging stations, with the latest measurement and the station's thresholds, for a river, lake, town or station id. With nothing given, a national summary listing any gauges above level 1.
+
+### Input
+
+| Parameter | Type | Required | Description |
+|-----------|------|----------|-------------|
+| location | string | ❌ | River, lake, town or place (`Aare`, `Thunersee`, `Lake Geneva`, `Rhine Basel`, `Winterthur`). Gauges whose name, river or lake starts with each word are returned; if none match, gauges within 15 km of the place |
+| station | string | ❌ | BAFU station id (`2135` = Aare, Bern), the same ids as `get_water_level` |
+
+### Output
+
+For a station (and for each entry of `stations` when searching):
+
+```json
+{
+  "id": "2135",
+  "station": "Aare - Bern, Schönau",
+  "water": "Aare",
+  "kind": "river",
+  "danger_level": 1,
+  "danger": "no or minor danger",
+  "measured": { "value": 92, "unit": "m³/s", "at": "2026-12-14T06:40:00.000+01:00" },
+  "thresholds": { "level_2_from": "360 m³/s", "level_3_from": "430 m³/s", "level_4_from": "500 m³/s", "level_5_from": "560 m³/s" },
+  "source": { "provider": "Source: FOEN/BAFU hydrological data, flood danger levels at gauging stations (hydrodaten.admin.ch)", "more": "https://www.hydrodaten.admin.ch/en/current-situation" }
+}
+```
+
+With `location`: `{ query, highest_level, matches, stations: [...] }`, highest danger first and at most 10; for gauges found near a place instead, `place`, a `distance_km` per station (nearest first, at most 5) and a `note`. With nothing: `{ scope, highest_level, stations_by_level, raised: [{ id, station, water, danger_level }], note }`.
+
+### Notes
+
+- About 177 gauges have flood danger levels. The level is BAFU's own, set from the latest measurement (discharge for rivers, level in m a.s.l. for lakes) against each station's four thresholds. The layer updates every 10 minutes and is cached for 10 minutes.
+- Labels follow the Swiss natural hazards scale: 1 no or minor, 2 moderate, 3 considerable, 4 high, 5 very high danger.
+- `danger_level` is `null` with a `note` when a gauge has no current measurement or BAFU sets no levels for it; `station_notice` passes on BAFU's notice when a station is damaged or disturbed.
+- Gauge names are local (`Rhein`, `Lac Léman`, `Vierwaldstättersee`); common English and other-language names (`Rhine`, `Lake Geneva`, `Lake Lucerne`, `Lake Constance`, `Genfersee`) are mapped onto them.
+- This is the measured situation at gauges, not BAFU's regional flood warnings or forecasts; see hydrodaten.admin.ch for those.
 
 ---
 

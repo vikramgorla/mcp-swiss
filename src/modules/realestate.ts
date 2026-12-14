@@ -1,44 +1,11 @@
 import { fetchJSON, buildUrl } from "../utils/http.js";
+import { CKAN_BASE, localizedText, type CkanSearchResult } from "../utils/ckan.js";
 
-const CKAN_BASE = "https://ckan.opendata.swiss/api/3/action";
 const SWRPI_DATASET_ID = "schweizerischer-wohnimmobilienpreisindex-4q-2019-100";
 const CPI_RENT_URL =
   "https://data.zg.ch/rowstore/dataset/55e59e43-6cff-444b-b412-ade22a742704";
 
 // ── Types ────────────────────────────────────────────────────────────────────
-
-interface CkanResource {
-  name: string | Record<string, string>;
-  format: string;
-  url: string;
-  description?: string | Record<string, string>;
-  media_type?: string;
-}
-
-interface CkanPackage {
-  id: string;
-  name: string;
-  title: string | Record<string, string>;
-  notes?: string | Record<string, string>;
-  description?: string | Record<string, string>;
-  keywords?: Record<string, string[]>;
-  resources?: CkanResource[];
-  issued?: string;
-  metadata_modified?: string;
-  contact_points?: Array<{ name: string; email: string }>;
-  organization?: { title: string | Record<string, string> };
-  publisher?: { name: string } | string;
-  accrual_periodicity?: string;
-  temporals?: Array<{ start_date?: string; end_date?: string }>;
-}
-
-interface CkanSearchResult {
-  success: boolean;
-  result: {
-    count: number;
-    results: CkanPackage[];
-  };
-}
 
 interface ZgCpiRow {
   jahr: string;
@@ -55,12 +22,6 @@ interface ZgCpiResponse {
 }
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
-
-function resolveText(val: string | Record<string, string> | undefined): string {
-  if (!val) return "";
-  if (typeof val === "string") return val;
-  return val.en || val.de || val.fr || val.it || Object.values(val)[0] || "";
-}
 
 function truncate(text: string, maxLen: number): string {
   if (!text) return "";
@@ -324,18 +285,18 @@ async function handleSearchRealEstateData(
 
   const mapped = results.map((pkg) => {
     const resources = (pkg.resources ?? []).slice(0, 5).map((r) => ({
-      name: resolveText(r.name) || r.format,
+      name: localizedText(r.name) || r.format,
       format: r.format,
       url: r.url,
     }));
 
     return {
       id: pkg.name,
-      title: resolveText(pkg.title),
-      description: truncate(resolveText(pkg.notes || pkg.description), 200),
+      title: localizedText(pkg.title),
+      description: truncate(localizedText(pkg.notes || pkg.description), 200),
       keywords: pkg.keywords?.en ?? pkg.keywords?.de ?? [],
       modified: pkg.metadata_modified?.slice(0, 10) ?? "",
-      organization: resolveText(pkg.organization?.title),
+      organization: localizedText(pkg.organization?.title),
       resources,
       dataset_url: `https://opendata.swiss/en/dataset/${pkg.name}`,
     };
