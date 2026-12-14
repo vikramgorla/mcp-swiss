@@ -76,6 +76,7 @@ src/
     earthquakes.ts          — Swiss Seismological Service (SED/ETH)
   utils/
     http.ts                 — fetchWithTimeout, fetchJSON, buildUrl helpers
+    ckan.ts                 — opendata.swiss CKAN base URL, types and text helpers
 
 tests/
   unit/                     — Fast unit tests (mocked HTTP)
