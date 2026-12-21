@@ -1,5 +1,6 @@
-import { buildUrl, fetchJSON } from "../utils/http.js";
+import { fetchJSON } from "../utils/http.js";
 import { cached } from "../utils/cache.js";
+import { findPlace } from "../utils/place.js";
 
 /**
  * BAFU (FOEN) flood danger at river and lake gauging stations: the official
@@ -10,7 +11,6 @@ import { cached } from "../utils/cache.js";
  */
 
 const STATIONS_URL = "https://www.hydrodaten.admin.ch/web-hydro-maps/hydro_sensor_warn_level.geojson";
-const SEARCH_URL = "https://api3.geo.admin.ch/rest/services/api/SearchServer";
 const SOURCE = "Source: FOEN/BAFU hydrological data, flood danger levels at gauging stations (hydrodaten.admin.ch)";
 const MORE = "https://www.hydrodaten.admin.ch/en/current-situation";
 const NEARBY_KM = 15;
@@ -201,26 +201,6 @@ export function matchStations(all: Station[], query: string): Station[] {
   });
 }
 
-interface SearchResponse {
-  fuzzy?: string;
-  results?: { attrs?: { label?: string; x?: number; y?: number } }[];
-}
-
-async function locate(query: string): Promise<{ label: string; e: number; n: number; fuzzy: boolean } | null> {
-  const url = buildUrl(SEARCH_URL, {
-    searchText: query,
-    type: "locations",
-    origins: "zipcode,gg25,gazetteer",
-    sr: 2056,
-    limit: 1,
-  });
-  const data = await fetchJSON<SearchResponse>(url);
-  const attrs = data.results?.[0]?.attrs;
-  // SearchServer in LV95: y is east, x is north.
-  if (!attrs || typeof attrs.x !== "number" || typeof attrs.y !== "number") return null;
-  return { label: (attrs.label ?? query).replace(/<[^>]+>/g, ""), e: attrs.y, n: attrs.x, fuzzy: data.fuzzy === "true" };
-}
-
 const byDanger = (a: Station, b: Station) => (b.level ?? 0) - (a.level ?? 0) || a.name.localeCompare(b.name);
 
 // ── Handler ──────────────────────────────────────────────────────────────────
@@ -258,7 +238,7 @@ export async function handleFloodDanger(name: string, args: Record<string, unkno
       });
     }
 
-    const place = await locate(location);
+    const place = await findPlace(location);
     if (!place) {
       throw new Error(`No river, lake, gauge or Swiss place found for "${location}". Try a river name ("Reuss"), a lake or a town.`);
     }
