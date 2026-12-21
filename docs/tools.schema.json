@@ -358,6 +358,37 @@
       }
     },
     {
+      "name": "get_drought_danger",
+      "description": "Drought danger this week (level 1 none or minor, 2 moderate, 4 high) for a place in Switzerland, coordinates or a drought region; with no place, the regions with raised danger. Weekly FOEN/MeteoSwiss assessment of rain, soil moisture and river flow.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "location": {
+            "type": "string",
+            "description": "Town, postcode, place or drought region name (\"Sion\", \"8400\", \"Sottoceneri\", \"Goms\")"
+          },
+          "lat": {
+            "type": "number",
+            "description": "Latitude (WGS84), instead of location"
+          },
+          "lon": {
+            "type": "number",
+            "description": "Longitude (WGS84), with lat"
+          },
+          "language": {
+            "type": "string",
+            "enum": [
+              "en",
+              "de",
+              "fr",
+              "it"
+            ],
+            "description": "Region names and labels in en (default), de, fr or it"
+          }
+        }
+      }
+    },
+    {
       "name": "geocode",
       "description": "Address or place name to WGS84 coordinates (swisstopo)",
       "inputSchema": {
