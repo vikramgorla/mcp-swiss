@@ -3,6 +3,7 @@ import { weatherTools, handleWeather } from "./modules/weather.js";
 import { forecastTools, handleForecast } from "./modules/forecast.js";
 import { fireDangerTools, handleFireDanger } from "./modules/firedanger.js";
 import { floodDangerTools, handleFloodDanger } from "./modules/flooddanger.js";
+import { droughtDangerTools, handleDroughtDanger } from "./modules/droughtdanger.js";
 import { geodataTools, handleGeodata } from "./modules/geodata.js";
 import { companiesTools, handleCompanies } from "./modules/companies.js";
 import { holidaysTools, handleHolidays } from "./modules/holidays.js";
@@ -44,19 +45,20 @@ export interface ModuleEntry {
   handler: ToolHandler;
 }
 
+// Weather-module tools that live in their own files; the rest go to handleWeather.
+const weatherHandlers: Record<string, ModuleEntry["handler"]> = {
+  get_weather_forecast: handleForecast,
+  get_fire_danger: handleFireDanger,
+  get_flood_danger: handleFloodDanger,
+  get_drought_danger: handleDroughtDanger,
+};
+
 export const moduleRegistry: Record<string, ModuleEntry> = {
   transport:   { description: "SBB and public transport: stations, connections, departures, arrivals", tools: transportTools, handler: handleTransport },
   weather:     {
-    description: "MeteoSwiss weather forecast and current conditions, BAFU river and lake levels, flood and forest fire danger",
-    tools: [...weatherTools, ...forecastTools, ...fireDangerTools, ...floodDangerTools],
-    handler: (name, args) =>
-      name === "get_weather_forecast"
-        ? handleForecast(name, args)
-        : name === "get_fire_danger"
-          ? handleFireDanger(name, args)
-          : name === "get_flood_danger"
-            ? handleFloodDanger(name, args)
-            : handleWeather(name, args),
+    description: "MeteoSwiss weather forecast and current conditions, BAFU river and lake levels, flood, drought and forest fire danger",
+    tools: [...weatherTools, ...forecastTools, ...fireDangerTools, ...floodDangerTools, ...droughtDangerTools],
+    handler: (name, args) => (weatherHandlers[name] ?? handleWeather)(name, args),
   },
   geodata:     { description: "swisstopo geocoding, places, municipalities, solar potential", tools: geodataTools, handler: handleGeodata },
   companies:   { description: "ZEFIX commercial register: companies, cantons, legal forms", tools: companiesTools, handler: handleCompanies },

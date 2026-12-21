@@ -1,6 +1,6 @@
 # mcp-swiss Tool Specifications
 
-> Complete human + machine-readable specification for all 98 MCP tools.
+> Complete human + machine-readable specification for all 99 MCP tools.
 > Generated from source
 
 > **Tool listing:** by default the server lists a search tool and a few everyday tools, and the model searches for the rest. Use `--modules transport,weather`, `--preset commuter` or `--mode full` to list tools directly. See [How tools are listed](../README.md#how-tools-are-listed).
@@ -10,7 +10,7 @@
 ## Table of Contents
 
 - [Transport Module (5 tools)](#transport-module)
-- [Weather & Hydrology Module (9 tools)](#weather--hydrology-module)
+- [Weather & Hydrology Module (10 tools)](#weather--hydrology-module)
 - [Geodata Module (6 tools)](#geodata-module)
 - [Companies Module (5 tools)](#companies-module)
 - [Holidays Module (3 tools)](#holidays-module)
@@ -689,6 +689,44 @@ With `location`: `{ query, highest_level, matches, stations: [...] }`, highest d
 - `danger_level` is `null` with a `note` when a gauge has no current measurement or BAFU sets no levels for it; `station_notice` passes on BAFU's notice when a station is damaged or disturbed.
 - Gauge names are local (`Rhein`, `Lac Léman`, `Vierwaldstättersee`); common English and other-language names (`Rhine`, `Lake Geneva`, `Lake Lucerne`, `Lake Constance`, `Genfersee`) are mapped onto them.
 - This is the measured situation at gauges, not BAFU's regional flood warnings or forecasts; see hydrodaten.admin.ch for those.
+
+---
+
+## `get_drought_danger`
+
+**Module:** Weather / Hydrology  
+**API source:** `https://data.geo.admin.ch/ch.bafu.trockenheitswarnkarte/trockenheitswarnkarte/trockenheitswarnkarte_2056.json` (FOEN/BAFU drought warning map, layer `ch.bafu.trockenheitswarnkarte`); places via `https://api3.geo.admin.ch/rest/services/api/SearchServer`  
+**Description:** This week's drought danger (level 1 none or minor, 2 moderate, 4 high) for the drought warning region around a place, coordinates or a named region. With nothing given, a national summary listing any regions above level 1.
+
+### Input
+
+| Parameter | Type | Required | Description |
+|-----------|------|----------|-------------|
+| location | string | ❌ | Town, postcode, place or drought region name (`Sion`, `8400`, `Sottoceneri`, `Goms`, `Plateau bernois`). A region name in any national language or English is used directly; anything else is geocoded |
+| lat | number | ❌ | Latitude (WGS84), instead of location |
+| lon | number | ❌ | Longitude (WGS84), with lat |
+| language | string | ❌ | `en` (default), `de`, `fr` or `it` for region names and labels |
+
+### Output
+
+```json
+{
+  "place": "Sion (VS)",
+  "region": { "id": 59, "name": "Northern Valais" },
+  "danger": { "level": 1, "label": "No or minor danger" },
+  "valid_from": "2026-12-17T00:00:00+0000",
+  "issued": "2026-12-17T17:00",
+  "source": { "provider": "Source: FOEN/BAFU drought warning map (trockenheit.admin.ch)", "more": "https://www.trockenheit.admin.ch" }
+}
+```
+
+With nothing: `{ scope, highest_level, regions_by_level, raised: [{ id, name, level, label }], note, issued, valid_from }`, highest danger first.
+
+### Notes
+
+- 38 regions. The level comes from a weekly expert assessment by MeteoSwiss and FOEN of rain, soil moisture and river flow, for the current situation and the outlook. Only levels 1, 2 and 4 are issued; 3 and 5 are not used for drought.
+- `issued` is when BAFU published the map (Swiss local time); `valid_from` is the start of the assessment week. The map is cached for 3 hours.
+- Cantonal measures such as bans on taking water from rivers are not in this layer; see the canton's website or trockenheit.admin.ch.
 
 ---
 

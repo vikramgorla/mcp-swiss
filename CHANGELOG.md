@@ -9,6 +9,11 @@ Versioning: [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ## [Unreleased]
 
+### Added
+
+- `get_drought_danger`: this week's drought danger (level 1 none or minor, 2 moderate, 4 high) for the region around a town, postcode or coordinates, or for a drought region by name, in English, German, French or Italian. With no place it lists any regions where danger is raised. Data: FOEN/BAFU drought warning map, a weekly assessment with MeteoSwiss of rain, soil moisture and river flow (geo.admin.ch).
+- Search finds it for everyday drought questions in four languages ("is it too dry in Ticino", "Trockenheit im Kanton Zürich", "sécheresse en Valais", "siccità in Ticino").
+
 ## [0.15.0] - 2026-12-14
 
 ### Added
