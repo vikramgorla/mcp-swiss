@@ -19,6 +19,7 @@
   { "name": "opendata.swiss", "url": "https://opendata.swiss", "data": "National open data catalogue" },
   { "name": "Federal Chancellery VoteInfo", "url": "https://opendata.swiss/en/dataset/echtzeitdaten-am-abstimmungstag-zu-eidgenoessischen-abstimmungsvorlagen", "data": "Vote-day results by canton and municipality since 1981" },
   { "name": "FOEN/BAFU forest fire danger", "url": "https://www.waldbrandgefahr.ch", "data": "Daily forest fire danger and cantonal fire measures by warning region" },
+  { "name": "FOEN/BAFU drought warning map", "url": "https://www.trockenheit.admin.ch", "data": "Weekly drought danger by region, assessed with MeteoSwiss" },
   { "name": "FOEN/BAFU hydrological data", "url": "https://www.hydrodaten.admin.ch", "data": "Flood danger levels at river and lake gauging stations, updated every 10 minutes" },
   { "name": "SBB Open Data", "url": "https://data.sbb.ch/", "data": "Station passengers, punctuality and platform accessibility" }
 ]
