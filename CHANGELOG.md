@@ -9,6 +9,8 @@ Versioning: [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ## [Unreleased]
 
+## [0.16.0] - 2026-12-21
+
 ### Added
 
 - `get_drought_danger`: this week's drought danger (level 1 none or minor, 2 moderate, 4 high) for the region around a town, postcode or coordinates, or for a drought region by name, in English, German, French or Italian. With no place it lists any regions where danger is raised. Data: FOEN/BAFU drought warning map, a weekly assessment with MeteoSwiss of rain, soil moisture and river flow (geo.admin.ch).
@@ -255,7 +257,8 @@ Ported from [netadvanced/mcp-swiss-ng](https://github.com/netadvanced/mcp-swiss-
 - Geodata identify: corrected path to `/all/MapServer/identify` with WGS84 coordinates directly
 - ESLint config: renamed to `.mjs` extension (ESM import requires explicit module type)
 
-[Unreleased]: https://github.com/vikramgorla/mcp-swiss/compare/v0.15.0...HEAD
+[Unreleased]: https://github.com/vikramgorla/mcp-swiss/compare/v0.16.0...HEAD
+[0.16.0]: https://github.com/vikramgorla/mcp-swiss/compare/v0.15.0...v0.16.0
 [0.15.0]: https://github.com/vikramgorla/mcp-swiss/compare/v0.14.0...v0.15.0
 [0.14.0]: https://github.com/vikramgorla/mcp-swiss/compare/v0.13.0...v0.14.0
 [0.9.0]: https://github.com/vikramgorla/mcp-swiss/compare/v0.8.2...v0.9.0
