@@ -2969,7 +2969,7 @@ Previous operating day from `ist-daten-sbb`: stop counts, delay flags, cancellat
 
 ### `get_station_accessibility`
 
-Platforms from the `perron` dataset, including length and rail-free access.
+Platforms from the `perron` dataset, including length and rail-free access (no track crossing required). The `rail_free_access` flag does not establish step-free or wheelchair accessibility. Use the [SBB accessible journey planner](https://www.sbb.ch/de/reiseinformationen/individuelle-beduerfnisse/reisen-eingeschraenkte-mobilitaet/reiseplanung.html) to check travel accessibility.
 
 ### Input
 

@@ -9,6 +9,10 @@ Versioning: [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ## [Unreleased]
 
+### Fixed
+
+- Clarify that SBB rail-free platform access means no track crossing is required, not that the route or train is step-free or wheelchair accessible. The tool's response now explains this limitation, without changing existing fields.
+
 ## [0.16.0] - 2026-12-21
 
 ### Added

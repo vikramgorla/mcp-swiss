@@ -191,5 +191,5 @@ export const DISCOVERY_QUERIES: Record<string, string[]> = {
   // SBB open data
   get_station_passengers: ["how many passengers use Lausanne station", "daily passenger numbers at Zurich HB", "busiest SBB stations by passengers"],
   get_station_punctuality: ["were trains on time at Bern yesterday", "train delays at a station"],
-  get_station_accessibility: ["is the platform step-free at Aigle", "wheelchair access at a station"],
+  get_station_accessibility: ["can I reach the platform without crossing tracks at Aigle", "rail-free platform access at a station"],
 };

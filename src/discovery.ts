@@ -260,7 +260,7 @@ const CONCEPTS: Array<[string, string[]]> = [
     "journey trip trips commute fastest timetable reach", ["connections", "transport"]],
   ["stop stops bahnhof gare stazione platform", ["station"]],
   ["delay delays late punctual yesterday", ["punctuality"]],
-  ["wheelchair stepfree barrier", ["accessibility"]],
+  ["railfree schienenfrei", ["accessibility"]],
   // weather, water, nature
   ["forecast rain raining rainy sunny sun wind windy cold hot warm humidity temperature " +
     "temperatures degrees regen regnet regnen pluie pleut pioggia piove piovere schnee neige neve", ["weather"]],

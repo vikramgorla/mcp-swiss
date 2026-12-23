@@ -2252,7 +2252,7 @@
     },
     {
       "name": "get_station_accessibility",
-      "description": "Platform accessibility for an SBB station: platform number, length, type, and whether access is rail-free (step-free). Source: data.sbb.ch platform dataset.",
+      "description": "SBB platform number, length, type and rail-free access (no track crossing required). This does not establish step-free or wheelchair accessibility. Source: data.sbb.ch platform dataset.",
       "inputSchema": {
         "type": "object",
         "required": [

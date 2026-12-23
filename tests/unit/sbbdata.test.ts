@@ -159,6 +159,12 @@ describe("get_station_punctuality", () => {
 });
 
 describe("get_station_accessibility", () => {
+  it("distinguishes no track crossing from step-free or wheelchair accessibility in the tool description", () => {
+    const tool = sbbDataTools.find((tool) => tool.name === "get_station_accessibility");
+    expect(tool?.description).toContain("no track crossing required");
+    expect(tool?.description).toContain("does not establish step-free or wheelchair accessibility");
+  });
+
   it("summarises rail-free platforms for the exact station", async () => {
     mockFetchJSON(mockPlatforms);
     const result = JSON.parse(await handleSbbData("get_station_accessibility", { station: "Bern" }));
@@ -169,6 +175,9 @@ describe("get_station_accessibility", () => {
     expect(result.platforms[0].rail_free_access).toBe(true);
     expect(result.platforms[0].length_m).toBe(510);
     expect(result.platforms[1].rail_free_access).toBe(false);
+    expect(result.note).toContain("no track crossing is required");
+    expect(result.note).toContain("does not establish step-free or wheelchair accessibility");
+    expect(result.note).toContain("SBB accessible journey planner");
     expect(fetchedUrls()[0]).toContain("/perron/records");
   });
 
@@ -186,6 +195,7 @@ describe("get_station_accessibility", () => {
     const result = JSON.parse(await handleSbbData("get_station_accessibility", { station: "Nowhere" }));
     expect(result.platform_count).toBe(0);
     expect(result.platforms).toEqual([]);
+    expect(result.note).toContain("does not establish step-free or wheelchair accessibility");
   });
 });
 

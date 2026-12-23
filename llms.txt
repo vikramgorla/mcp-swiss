@@ -38,7 +38,7 @@ By default the server lists swiss_search_tools, swiss_call_tool, swiss_list_modu
 - opendata (3): opendata.swiss catalogue: datasets, metadata, and downloads. Tools: search_opendata, get_opendata_dataset, list_opendata_resources
 - meteoswiss (3): MeteoSwiss OGD measurements from SwissMetNet stations. Tools: list_ogd_stations, get_ogd_recent, get_ogd_history
 - maplayers (3): geo.admin map layers: search, identify, and attribute find. Tools: search_map_layers, identify_map_layer, find_map_features
-- sbbdata (3): SBB open data: station passengers, punctuality, and step-free access. Tools: get_station_passengers, get_station_punctuality, get_station_accessibility
+- sbbdata (3): SBB open data: station passengers, punctuality, and platform access without track crossings. Tools: get_station_passengers, get_station_punctuality, get_station_accessibility
 
 ## Docs
 

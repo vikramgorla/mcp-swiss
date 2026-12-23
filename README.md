@@ -18,7 +18,7 @@
 
 An [MCP](https://modelcontextprotocol.io) server that gives Claude, Copilot, Cursor and other assistants 99 tools across 27 modules for Swiss public data:
 
-- **Getting around:** SBB and PostBus timetables, live departures, station passengers, punctuality and step-free access, road traffic counts
+- **Getting around:** SBB and PostBus timetables, live departures, station passengers, punctuality and platform access without track crossings, road traffic counts
 - **Weather and nature:** MeteoSwiss daily and hourly forecasts, current weather and measurements, river and lake levels, flood, drought and forest fire danger, fire bans, avalanche bulletins, snow, pollen, air quality, earthquakes, dams, hiking trail closures
 - **Places:** geocoding, places, municipalities, postcodes, rooftop solar potential, the federal buildings register, every geo.admin map layer
 - **Society and economy:** the commercial register, public and school holidays, federal and cantonal parliament, national popular votes since 1848 by canton and municipality (live on voting Sundays), population, property and consumer prices, SNB exchange rates, electricity tariffs, SRF news, Zurich waste collection, the opendata.swiss catalogue
