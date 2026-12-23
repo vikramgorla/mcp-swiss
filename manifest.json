@@ -4,7 +4,7 @@
   "display_name": "Switzerland MCP \ud83c\udde8\ud83c\udded",
   "version": "0.16.0",
   "description": "Swiss open data MCP server \u2014 99 tools, 27 modules, zero API keys",
-  "long_description": "mcp-swiss gives any AI assistant direct access to Swiss open data. 99 tools across 27 modules: train schedules (SBB), weather (MeteoSwiss), river levels, flood, drought and forest fire danger (BAFU), geodata (swisstopo), company registry (ZEFIX), parliament (OpenParlData.ch), avalanche bulletins, holidays, postal services, electricity prices, population statistics, exchange rates (SNB), recycling schedules, news (SRF), national voting results by canton and municipality, live on voting Sundays, dam registry, hiking trail alerts, real estate data, traffic counts, earthquake monitoring, snow conditions (SLF), the federal building register (GWR), the opendata.swiss catalogue, MeteoSwiss OGD measurements, geo.admin map layers, and SBB station passengers, punctuality, and step-free access. All APIs are free and require zero authentication.",
+  "long_description": "mcp-swiss gives any AI assistant direct access to Swiss open data. 99 tools across 27 modules: train schedules (SBB), weather (MeteoSwiss), river levels, flood, drought and forest fire danger (BAFU), geodata (swisstopo), company registry (ZEFIX), parliament (OpenParlData.ch), avalanche bulletins, holidays, postal services, electricity prices, population statistics, exchange rates (SNB), recycling schedules, news (SRF), national voting results by canton and municipality, live on voting Sundays, dam registry, hiking trail alerts, real estate data, traffic counts, earthquake monitoring, snow conditions (SLF), the federal building register (GWR), the opendata.swiss catalogue, MeteoSwiss OGD measurements, geo.admin map layers, and SBB station passengers, punctuality, and platform access without track crossings. All APIs are free and require zero authentication.",
   "author": {
     "name": "Vikram Gorla",
     "url": "https://github.com/vikramgorla"
@@ -422,7 +422,7 @@
     },
     {
       "name": "get_station_accessibility",
-      "description": "Platform accessibility for an SBB station: platform number, length, type, and whether access is rail-free (step-free). Source: data.sbb.ch platform dataset."
+      "description": "SBB platform number, length, type and rail-free access (no track crossing required). This does not establish step-free or wheelchair accessibility. Source: data.sbb.ch platform dataset."
     }
   ],
   "keywords": [

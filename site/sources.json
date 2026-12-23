@@ -21,5 +21,5 @@
   { "name": "FOEN/BAFU forest fire danger", "url": "https://www.waldbrandgefahr.ch", "data": "Daily forest fire danger and cantonal fire measures by warning region" },
   { "name": "FOEN/BAFU drought warning map", "url": "https://www.trockenheit.admin.ch", "data": "Weekly drought danger by region, assessed with MeteoSwiss" },
   { "name": "FOEN/BAFU hydrological data", "url": "https://www.hydrodaten.admin.ch", "data": "Flood danger levels at river and lake gauging stations, updated every 10 minutes" },
-  { "name": "SBB Open Data", "url": "https://data.sbb.ch/", "data": "Station passengers, punctuality and platform accessibility" }
+  { "name": "SBB Open Data", "url": "https://data.sbb.ch/", "data": "Station passengers, punctuality and rail-free platform access" }
 ]

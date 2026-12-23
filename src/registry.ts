@@ -84,7 +84,7 @@ export const moduleRegistry: Record<string, ModuleEntry> = {
   opendata:    { description: "opendata.swiss catalogue: datasets, metadata, and downloads", tools: opendataTools, handler: handleOpendata },
   meteoswiss:  { description: "MeteoSwiss OGD measurements from SwissMetNet stations", tools: meteoswissTools, handler: handleMeteoswiss },
   maplayers:   { description: "geo.admin map layers: search, identify, and attribute find", tools: maplayerTools, handler: handleMaplayers },
-  sbbdata:     { description: "SBB open data: station passengers, punctuality, and step-free access", tools: sbbDataTools, handler: handleSbbData },
+  sbbdata:     { description: "SBB open data: station passengers, punctuality, and platform access without track crossings", tools: sbbDataTools, handler: handleSbbData },
 };
 
 export const presets: Record<string, string[]> = {

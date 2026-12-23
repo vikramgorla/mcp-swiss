@@ -263,6 +263,9 @@ describe('MCP protocol: tools/list', () => {
     expect(names).toContain('get_station_passengers');
     expect(names).toContain('get_station_punctuality');
     expect(names).toContain('get_station_accessibility');
+    const platformTool = result.tools.find((t) => t.name === 'get_station_accessibility');
+    expect(platformTool?.description).toContain('no track crossing required');
+    expect(platformTool?.description).toContain('does not establish step-free or wheelchair accessibility');
     expect(names).toContain('get_building');
     expect(names).toContain('buildings_near');
   });
