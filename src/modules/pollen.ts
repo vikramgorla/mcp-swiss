@@ -1,4 +1,5 @@
 import { fetchBody } from "../utils/http.js";
+import { parseCsv } from "../utils/csv.js";
 
 const BASE_URL = "https://data.geo.admin.ch/ch.meteoschweiz.ogd-pollen";
 const SOURCE = "MeteoSwiss";
@@ -68,19 +69,7 @@ async function fetchCSV(url: string): Promise<string> {
 }
 
 function parseCSV(csv: string): Record<string, string>[] {
-  const lines = csv.trim().split("\n");
-  if (lines.length < 2) return [];
-  const headers = lines[0].split(";").map((h) => h.trim());
-  const rows: Record<string, string>[] = [];
-  for (let i = 1; i < lines.length; i++) {
-    const values = lines[i].split(";");
-    const row: Record<string, string> = {};
-    for (let j = 0; j < headers.length; j++) {
-      row[headers[j]] = (values[j] ?? "").trim();
-    }
-    rows.push(row);
-  }
-  return rows;
+  return parseCsv(csv, { delimiter: ";", trim: true });
 }
 
 function parsePollenValue(val: string): number | null {
