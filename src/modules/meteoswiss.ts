@@ -12,6 +12,7 @@
  */
 
 import { fetchJSON, fetchLatin1Text } from "../utils/http.js";
+import { parseCsv } from "../utils/csv.js";
 
 const STAC_BASE = "https://data.geo.admin.ch/api/stac/v1";
 const SOURCE = "MeteoSwiss Open Government Data";
@@ -306,64 +307,7 @@ async function fetchCsv(url: string): Promise<string> {
 }
 
 function parseSemicolonCsv(text: string): Record<string, string>[] {
-  const table = parseCsvTable(text);
-  if (table.length < 2) return [];
-  const headers = table[0].map((header) => header.trim());
-  const rows: Record<string, string>[] = [];
-  for (let i = 1; i < table.length; i++) {
-    const cells = table[i];
-    if (cells.every((cell) => cell.trim() === "")) continue;
-    const row: Record<string, string> = {};
-    for (let j = 0; j < headers.length; j++) {
-      if (!headers[j]) continue;
-      row[headers[j]] = (cells[j] ?? "").trim();
-    }
-    rows.push(row);
-  }
-  return rows;
-}
-
-function parseCsvTable(text: string): string[][] {
-  const rows: string[][] = [];
-  let row: string[] = [];
-  let field = "";
-  let inQuotes = false;
-  const source = text.replace(/^\uFEFF/, "");
-
-  for (let i = 0; i < source.length; i++) {
-    const char = source[i];
-    if (inQuotes) {
-      if (char === '"') {
-        if (source[i + 1] === '"') {
-          field += '"';
-          i++;
-        } else {
-          inQuotes = false;
-        }
-      } else {
-        field += char;
-      }
-      continue;
-    }
-    if (char === '"') {
-      inQuotes = true;
-    } else if (char === ";") {
-      row.push(field);
-      field = "";
-    } else if (char === "\n") {
-      row.push(field);
-      field = "";
-      rows.push(row);
-      row = [];
-    } else if (char !== "\r") {
-      field += char;
-    }
-  }
-  if (field.length > 0 || row.length > 0) {
-    row.push(field);
-    rows.push(row);
-  }
-  return rows.filter((cells) => cells.some((cell) => cell.trim() !== ""));
+  return parseCsv(text, { delimiter: ";", trim: true });
 }
 
 function parseMeteoTime(raw: string): { iso: string; day: string } | null {

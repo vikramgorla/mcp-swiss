@@ -9,6 +9,7 @@ import {
   type DayVote,
   type FeedResult,
 } from "./voteinfo.js";
+import { parseCsv, type CsvRow } from "../utils/csv.js";
 
 /**
  * Federal popular votes from the Federal Statistical Office (BFS): every
@@ -46,67 +47,10 @@ const MAX_MATCHES = 20;
 
 // ── CSV parsing ───────────────────────────────────────────────────────────────
 
-type Row = Record<string, string>;
+type Row = CsvRow;
 
-/**
- * Minimal RFC 4180 reader for the BFS exports: headers are quoted, and canton
- * names such as "Graubünden / Grigioni / Grischun" can carry commas inside
- * quotes. Fields are sliced rather than built char by char, which keeps the
- * 10 MB canton file at about 50 MB of memory instead of about 240 MB.
- */
-export function parseCsv(text: string): Row[] {
-  const body = text.charCodeAt(0) === 0xfeff ? text.slice(1) : text;
-  const rows: string[][] = [];
-  let row: string[] = [];
-  const n = body.length;
-  let i = 0;
-
-  while (i < n) {
-    let field: string;
-    if (body[i] === '"') {
-      i++;
-      field = "";
-      for (;;) {
-        const q = body.indexOf('"', i);
-        if (q === -1) {
-          field += body.slice(i);
-          i = n;
-          break;
-        }
-        field += body.slice(i, q);
-        i = q + 1;
-        if (body[i] === '"') {
-          field += '"';
-          i++;
-        } else {
-          break;
-        }
-      }
-    } else {
-      const start = i;
-      while (i < n && body[i] !== "," && body[i] !== "\n") i++;
-      field = body.slice(start, i);
-      if (field.endsWith("\r")) field = field.slice(0, -1);
-    }
-
-    row.push(field);
-    if (i >= n || body[i] === "\n") {
-      rows.push(row);
-      row = [];
-    } else if (body[i] === "\r" && body[i + 1] === "\n") {
-      i++;
-      rows.push(row);
-      row = [];
-    }
-    i++;
-  }
-
-  const [header, ...data] = rows;
-  if (!header) return [];
-  return data
-    .filter((r) => r.some((v) => v !== ""))
-    .map((r) => Object.fromEntries(header.map((name, k) => [name, r[k] ?? ""])));
-}
+// Re-exported for the unit tests, which pin the BFS export quirks.
+export { parseCsv };
 
 // ── Cached files ──────────────────────────────────────────────────────────────
 
