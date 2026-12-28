@@ -4,6 +4,7 @@ import { forecastTools, handleForecast } from "./modules/forecast.js";
 import { fireDangerTools, handleFireDanger } from "./modules/firedanger.js";
 import { floodDangerTools, handleFloodDanger } from "./modules/flooddanger.js";
 import { droughtDangerTools, handleDroughtDanger } from "./modules/droughtdanger.js";
+import { climateTools, handleClimate } from "./modules/climate.js";
 import { geodataTools, handleGeodata } from "./modules/geodata.js";
 import { companiesTools, handleCompanies } from "./modules/companies.js";
 import { holidaysTools, handleHolidays } from "./modules/holidays.js";
@@ -51,13 +52,14 @@ const weatherHandlers: Record<string, ModuleEntry["handler"]> = {
   get_fire_danger: handleFireDanger,
   get_flood_danger: handleFloodDanger,
   get_drought_danger: handleDroughtDanger,
+  get_climate_normals: handleClimate,
 };
 
 export const moduleRegistry: Record<string, ModuleEntry> = {
   transport:   { description: "SBB and public transport: stations, connections, departures, arrivals", tools: transportTools, handler: handleTransport },
   weather:     {
-    description: "MeteoSwiss weather forecast and current conditions, BAFU river and lake levels, flood, drought and forest fire danger",
-    tools: [...weatherTools, ...forecastTools, ...fireDangerTools, ...floodDangerTools, ...droughtDangerTools],
+    description: "MeteoSwiss weather forecast, current conditions and climate normals, BAFU river and lake levels, flood, drought and forest fire danger",
+    tools: [...weatherTools, ...forecastTools, ...climateTools, ...fireDangerTools, ...floodDangerTools, ...droughtDangerTools],
     handler: (name, args) => (weatherHandlers[name] ?? handleWeather)(name, args),
   },
   geodata:     { description: "swisstopo geocoding, places, municipalities, solar potential", tools: geodataTools, handler: handleGeodata },
