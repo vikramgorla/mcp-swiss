@@ -20,7 +20,7 @@ A zero-API-key MCP server for Swiss open data: 27 modules and 100 tools as of 0.
 
 ## Tool design (token budget matters)
 
-Search mode (the default) costs about 1,200 tokens and the full list (`--mode full`) about 11,700. Every new tool adds to the full list and to search results, so:
+Search mode (the default) costs about 1,200 tokens and the full list (`--mode full`) about 13,200. Every new tool adds to the full list and to search results, so:
 
 - **Prefer extending a tool** (a new optional parameter) over adding a near-duplicate.
 - **Descriptions:** one or two plain sentences, at most about 300 characters. Say what it returns and when to use it instead of its sibling. No marketing, no long examples. Put detail in parameter descriptions.
