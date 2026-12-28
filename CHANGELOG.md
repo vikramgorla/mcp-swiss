@@ -9,6 +9,10 @@ Versioning: [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ## [Unreleased]
 
+### Security
+
+- `hono` 4.13.16 → 4.13.28 (low: GHSA-fchq-xxfc-3c5m, `Host` header path confusion in Hono's AWS Lambda adapters). It comes in through the MCP SDK; mcp-swiss doesn't use those adapters, but the package installs it, so audits flagged it.
+
 ### Fixed
 
 - Clarify that SBB rail-free platform access means no track crossing is required, not that the route or train is step-free or wheelchair accessible. The tool's response now explains this limitation, without changing existing fields.
