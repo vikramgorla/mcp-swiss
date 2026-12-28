@@ -6,7 +6,7 @@ The recurring maintenance routine is in `.claude/agents/maintainer.md`.
 
 ## What this project is
 
-A zero-API-key MCP server for Swiss open data: 27 modules and 99 tools as of 0.16.x, published to npm (`mcp-swiss`), the MCP Registry (`server.json`), Docker and `.mcpb`. Every tool is a read-only lookup against a public Swiss source.
+A zero-API-key MCP server for Swiss open data: 27 modules and 100 tools as of 0.17.x, published to npm (`mcp-swiss`), the MCP Registry (`server.json`), Docker and `.mcpb`. Every tool is a read-only lookup against a public Swiss source.
 
 ## Hard rules
 
@@ -20,7 +20,7 @@ A zero-API-key MCP server for Swiss open data: 27 modules and 99 tools as of 0.1
 
 ## Tool design (token budget matters)
 
-Search mode (the default) costs about 1,200 tokens and the full list (`--mode full`) about 11,700. Every new tool adds to the full list and to search results, so:
+Search mode (the default) costs about 1,200 tokens and the full list (`--mode full`) about 13,200. Every new tool adds to the full list and to search results, so:
 
 - **Prefer extending a tool** (a new optional parameter) over adding a near-duplicate.
 - **Descriptions:** one or two plain sentences, at most about 300 characters. Say what it returns and when to use it instead of its sibling. No marketing, no long examples. Put detail in parameter descriptions.

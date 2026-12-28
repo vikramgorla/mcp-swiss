@@ -9,6 +9,10 @@ Versioning: [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ## [Unreleased]
 
+### Added
+
+- `get_climate_normals`: the typical weather for a Swiss place by month, from the 1991–2020 averages at the best-matching of MeteoSwiss's 29 climate stations: mean temperature, daily high and low, rain, rainy days, sunshine, frost and summer days, and the year as a whole. It also says how recent months compared with normal (degrees warmer or colder, rain and sunshine as a percentage of normal). Pass a town, postcode, station or coordinates, and optionally one month. The station is chosen by distance and altitude, so a valley town doesn't get a mountain-top station. Data: Open Government Data, Source: MeteoSwiss (climate stations, homogeneous data series).
+
 ### Security
 
 - `hono` 4.13.16 → 4.13.28 (low: GHSA-fchq-xxfc-3c5m, `Host` header path confusion in Hono's AWS Lambda adapters). It comes in through the MCP SDK; mcp-swiss doesn't use those adapters, but the package installs it, so audits flagged it.

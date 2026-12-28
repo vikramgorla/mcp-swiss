@@ -10,7 +10,7 @@
 ## Table of Contents
 
 - [Transport Module (5 tools)](#transport-module)
-- [Weather & Hydrology Module (10 tools)](#weather--hydrology-module)
+- [Weather & Hydrology Module (11 tools)](#weather--hydrology-module)
 - [Geodata Module (6 tools)](#geodata-module)
 - [Companies Module (5 tools)](#companies-module)
 - [Holidays Module (3 tools)](#holidays-module)
@@ -604,6 +604,52 @@ No parameters required.
 - Uses the newest hourly run that has all four daily files (`tre200px`, `tre200pn`, `rka150p0`, `jp2000d0`); files are cached until the next run, so the first call takes a few seconds and later ones are instant.
 - With `hours`, the response has `hours` instead of `days`: `{ "time": "2026-11-30 06:00", "weather": "slightly overcast", "symbol_code": 102, "temp_c": 4.2, "precipitation_mm": 0 }` per hour, starting with the current hour. Times are Swiss local time; temperature is the hourly mean and precipitation the total for the hour ending at that time. The hourly files (`tre200h0`, `rre150h0`, `jww003i0`) are ~30 MB each, so they are streamed, only the asked point's next 48 hours are kept, and reading stops once those are found (about 1–2 s for the first call, then cached per run and point).
 - `symbol_code` is the MeteoSwiss weather symbol (1–42 day, 101–142 night). Descriptions are the official MeteoSwiss texts (BSD 3-Clause, © MeteoSwiss); the MeteoSwiss pictograms themselves may not be reused.
+
+---
+
+## `get_climate_normals`
+
+**Module:** Weather / Hydrology  
+**API source:** `https://data.geo.admin.ch/ch.meteoschweiz.ogd-nbcn/{station}/ogd-nbcn_{station}_m.csv` (MeteoSwiss climate stations, homogeneous monthly series, Open Government Data, collection `ch.meteoschweiz.ogd-nbcn`); towns via the MeteoSwiss forecast point list, then `https://api3.geo.admin.ch/rest/services/api/SearchServer` and `https://api3.geo.admin.ch/rest/services/height`  
+**Description:** Typical weather by month at the best-matching of MeteoSwiss's 29 climate stations: the 1991–2020 average temperature, daily high and low, rain, rainy days, sunshine, frost and summer days, plus how recent months compared with normal.
+
+### Input
+
+| Parameter | Type | Required | Description |
+|-----------|------|----------|-------------|
+| location | string | ❌ | Town, postcode, or climate station name or code (`Lugano`, `3920`, `Davos`, `SMA`). Required unless `lat`/`lon` are given |
+| lat | number | ❌ | Latitude (WGS84), instead of location |
+| lon | number | ❌ | Longitude (WGS84), with lat |
+| month | number | ❌ | Only this month (1–12); `recent` then lists the same month in past years |
+| recent | number | ❌ | Recent months to compare with normal (0–24, default 6); with `month`, past years of that month (default 5) |
+
+### Output
+
+```json
+{
+  "place": "3800 Interlaken",
+  "place_altitude_m": 570,
+  "station": { "abbr": "MER", "name": "Meiringen", "canton": "BE", "altitude_m": 589, "distance_km": 24.3 },
+  "period": "1991-2020",
+  "normals": [
+    { "month": 1, "name": "January", "mean_temp_c": -1.1, "high_c": 2.3, "low_c": -5, "rain_mm": 83, "rain_days": 10, "sunshine_hours": null, "frost_days": 28.1, "summer_days": 0 }
+  ],
+  "recent": [
+    { "month": "2026-01", "mean_temp_c": -0.4, "temp_vs_normal_c": 0.7, "rain_mm": 24.6, "rain_percent_of_normal": 30, "sunshine_hours": null, "sunshine_percent_of_normal": null }
+  ],
+  "data_until": "2026-11",
+  "note": "The closest-matching climate station is 24.3 km away at 589 m (the place is at about 570 m); the place's own climate can differ, above all with altitude.",
+  "source": { "provider": "Source: MeteoSwiss, climate stations, homogeneous data series (Open Government Data)", "more": "https://www.meteoswiss.admin.ch/services-and-publications/service/open-data.html" }
+}
+```
+
+Without `month`, `normals` has all 12 months and a `year` object adds the annual mean temperature and totals of rain, rainy days, sunshine, frost and summer days.
+
+### Notes
+
+- 29 stations (Swiss National Basic Climatological Network). A station name or code is used directly; a town resolves through the MeteoSwiss forecast points (postcode centres and stations, which carry the town's height), then swisstopo search and the height service. The station is chosen by distance plus altitude difference (100 m counts as 2.5 km), so Interlaken gets Meiringen, not the nearer Jungfraujoch. A `note` warns when the station is over 20 km away or 300 m higher or lower.
+- Normals are the 1991–2020 averages of the homogenised monthly values, MeteoSwiss's norm 9120; a month needs 25 of the 30 years. `temp_vs_normal_c`, `rain_percent_of_normal` and `sunshine_percent_of_normal` are MeteoSwiss's own deviation columns (`th9120mv`, `rh9120mv`, `sh9120mv`).
+- High-altitude stations have no rain series (`null`), and some have no sunshine. Files are about 200 KB per station and cached for 12 hours; the newest month appears early in the following month.
 
 ---
 

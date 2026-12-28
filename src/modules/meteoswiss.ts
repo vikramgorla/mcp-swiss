@@ -193,7 +193,7 @@ export const meteoswissTools = [
   {
     name: "get_ogd_history",
     description:
-      "Get historical MeteoSwiss OGD measurements for one station and date range by parsing the STAC CSV assets. " +
+      "Get historical MeteoSwiss OGD measurements (past weather and climate records) for one station and date range by parsing the STAC CSV assets. " +
       "Daily data defaults to the smaller recent/historical files. Hourly history is limited to 14 days because decade files are large. " +
       "Times are Swiss local time (no offset).",
     inputSchema: {
