@@ -66,7 +66,7 @@ export const forecastTools = [
 
 // ── Forecast points ──────────────────────────────────────────────────────────
 
-interface ForecastPoint {
+export interface ForecastPoint {
   id: string;
   type: "postcode" | "station" | "mountain";
   name: string;
@@ -123,6 +123,11 @@ const points = cached(24 * 60 * 60 * 1000, async (): Promise<ForecastPoint[]> =>
     ];
   });
 });
+
+/** The forecast point list (postcode centres, stations, mountains), cached for a day. */
+export function forecastPoints(): Promise<ForecastPoint[]> {
+  return points.get();
+}
 
 const fold = (s: string) =>
   s

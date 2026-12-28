@@ -260,7 +260,7 @@ const CONCEPTS: Array<[string, string[]]> = [
     "journey trip trips commute fastest timetable reach", ["connections", "transport"]],
   ["stop stops bahnhof gare stazione platform", ["station"]],
   ["delay delays late punctual yesterday", ["punctuality"]],
-  ["wheelchair stepfree barrier", ["accessibility"]],
+  ["railfree schienenfrei", ["accessibility"]],
   // weather, water, nature
   ["forecast rain raining rainy sunny sun wind windy cold hot warm humidity temperature " +
     "temperatures degrees regen regnet regnen pluie pleut pioggia piove piovere schnee neige neve", ["weather"]],
@@ -272,6 +272,10 @@ const CONCEPTS: Array<[string, string[]]> = [
     "hourly stündlich afternoon evening abend nachmittag soir soirée sera pomeriggio " +
     "après-midi apres-midi beau jacket coat", ["forecast", "weather"]],
   ["now currently right live", ["current", "conditions"]],
+  ["climate climatic klima klimanormwerte climat clima normal normals normally usual usually typical typically " +
+    "average averages durchschnitt durchschnittlich durchschnittstemperatur normalerweise üblich gewöhnlich " +
+    "moyenne moyennes habituellement habitude normale solito solitamente media medie " +
+    "hotter colder warmer drier sunnier", ["climate", "normals"]],
   ["river rivers lake lakes aare rhine rhein rhone reuss limmat", ["water", "river", "hydro"]],
   ["flood floods flooding flooded overflow hochwasser hochwassergefahr überschwemmung überschwemmungen " +
     "inondation inondations crue crues piena piene alluvione esondazione", ["flood", "danger"]],

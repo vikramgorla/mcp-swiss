@@ -117,8 +117,8 @@ export const sbbDataTools = [
   {
     name: "get_station_accessibility",
     description:
-      "Platform accessibility for an SBB station: platform number, length, type, and whether access is rail-free (step-free). " +
-      "Source: data.sbb.ch platform dataset.",
+      "SBB platform number, length, type and rail-free access (no track crossing required). " +
+      "This does not establish step-free or wheelchair accessibility. Source: data.sbb.ch platform dataset.",
     inputSchema: {
       type: "object",
       required: ["station"],
@@ -342,6 +342,7 @@ async function handleAccessibility(args: Record<string, unknown>): Promise<strin
     rail_free_platforms: railFree,
     other_platforms: platforms.length - railFree,
     platforms,
+    note: "Rail-free access means no track crossing is required; it does not establish step-free or wheelchair accessibility. Check the SBB accessible journey planner for actual travel accessibility.",
     source: SOURCE,
     dataset: "perron",
   });

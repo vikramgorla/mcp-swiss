@@ -32,5 +32,7 @@ describe("SBB Open Data portal (live — data.sbb.ch)", () => {
     expect(result.rail_free_platforms).toBeGreaterThan(0);
     expect(result.platforms[0].station).toBe("Bern");
     expect(typeof result.platforms[0].rail_free_access).toBe("boolean");
+    expect(result.note).toContain("no track crossing is required");
+    expect(result.note).toContain("does not establish step-free or wheelchair accessibility");
   }, 70000);
 });

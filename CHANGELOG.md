@@ -9,6 +9,21 @@ Versioning: [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ## [Unreleased]
 
+## [0.17.0] - 2026-12-28
+
+### Added
+
+- `get_climate_normals`: the typical weather for a Swiss place by month, from the 1991–2020 averages at the best-matching of MeteoSwiss's 29 climate stations: mean temperature, daily high and low, rain, rainy days, sunshine, frost and summer days, and the year as a whole. It also says how recent months compared with normal (degrees warmer or colder, rain and sunshine as a percentage of normal). Pass a town, postcode, station or coordinates, and optionally one month. The station is chosen by distance and altitude, so a valley town doesn't get a mountain-top station. Data: Open Government Data, Source: MeteoSwiss (climate stations, homogeneous data series).
+- Search finds it for everyday questions about usual weather in four languages ("what's the average temperature in Lugano in March", "Wie viel regnet es normalerweise im Oktober in Luzern", "climat à Sion, température moyenne en août", "quanto piove di solito a Locarno a maggio").
+
+### Security
+
+- `hono` 4.13.16 → 4.13.28 (low: GHSA-fchq-xxfc-3c5m, `Host` header path confusion in Hono's AWS Lambda adapters). It comes in through the MCP SDK; mcp-swiss doesn't use those adapters, but the package installs it, so audits flagged it.
+
+### Fixed
+
+- Clarify that SBB rail-free platform access means no track crossing is required, not that the route or train is step-free or wheelchair accessible. The tool's response now explains this limitation, without changing existing fields.
+
 ## [0.16.0] - 2026-12-21
 
 ### Added
@@ -257,7 +272,8 @@ Ported from [netadvanced/mcp-swiss-ng](https://github.com/netadvanced/mcp-swiss-
 - Geodata identify: corrected path to `/all/MapServer/identify` with WGS84 coordinates directly
 - ESLint config: renamed to `.mjs` extension (ESM import requires explicit module type)
 
-[Unreleased]: https://github.com/vikramgorla/mcp-swiss/compare/v0.16.0...HEAD
+[Unreleased]: https://github.com/vikramgorla/mcp-swiss/compare/v0.17.0...HEAD
+[0.17.0]: https://github.com/vikramgorla/mcp-swiss/compare/v0.16.0...v0.17.0
 [0.16.0]: https://github.com/vikramgorla/mcp-swiss/compare/v0.15.0...v0.16.0
 [0.15.0]: https://github.com/vikramgorla/mcp-swiss/compare/v0.14.0...v0.15.0
 [0.14.0]: https://github.com/vikramgorla/mcp-swiss/compare/v0.13.0...v0.14.0

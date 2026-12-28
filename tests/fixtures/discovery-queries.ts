@@ -43,6 +43,15 @@ export const DISCOVERY_QUERIES: Record<string, string[]> = {
     "Trockenheit im Kanton Zürich", "sécheresse en Valais", "siccità in Ticino",
     "Ist es in Basel zu trocken", "water shortage in Graubünden", "Trockenheitsgefahr Oberaargau",
   ],
+  get_climate_normals: [
+    "what's the average temperature in Lugano in March",
+    "was November warmer than normal in Bern",
+    "typical weather in Zermatt in January",
+    "Wie viel regnet es normalerweise im Oktober in Luzern",
+    "climat à Sion, température moyenne en août",
+    "quanto piove di solito a Locarno a maggio",
+    "was this summer hotter than usual",
+  ],
   list_hydro_stations: ["list river measuring stations", "hydrological stations for lakes"],
   get_water_history: ["river level over the last month", "historical lake level Zurich"],
 
@@ -191,5 +200,5 @@ export const DISCOVERY_QUERIES: Record<string, string[]> = {
   // SBB open data
   get_station_passengers: ["how many passengers use Lausanne station", "daily passenger numbers at Zurich HB", "busiest SBB stations by passengers"],
   get_station_punctuality: ["were trains on time at Bern yesterday", "train delays at a station"],
-  get_station_accessibility: ["is the platform step-free at Aigle", "wheelchair access at a station"],
+  get_station_accessibility: ["can I reach the platform without crossing tracks at Aigle", "rail-free platform access at a station"],
 };

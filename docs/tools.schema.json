@@ -306,6 +306,35 @@
       }
     },
     {
+      "name": "get_climate_normals",
+      "description": "Typical weather for a Swiss place by month: 1991-2020 averages of daily highs and lows, rain, rainy days and sunshine at the nearest MeteoSwiss climate station, and how recent months compared with normal (warmer, wetter, sunnier).",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "location": {
+            "type": "string",
+            "description": "Town, postcode or climate station name or code (\"Lugano\", \"3920\", \"Davos\", \"SMA\")"
+          },
+          "lat": {
+            "type": "number",
+            "description": "Latitude (WGS84), instead of location"
+          },
+          "lon": {
+            "type": "number",
+            "description": "Longitude (WGS84), with lat"
+          },
+          "month": {
+            "type": "number",
+            "description": "Only this month (1-12); recent then lists the same month in past years"
+          },
+          "recent": {
+            "type": "number",
+            "description": "How many recent months to compare with normal (0-24, default 6); with month, how many past years"
+          }
+        }
+      }
+    },
+    {
       "name": "get_fire_danger",
       "description": "Forest fire danger today (level 1 low to 5 very high) and any cantonal fire ban, for a Swiss town, postcode, coordinates or canton; with no place, the regions with raised danger or measures in force. Use before a barbecue or campfire outdoors.",
       "inputSchema": {
@@ -2053,7 +2082,7 @@
     },
     {
       "name": "get_ogd_history",
-      "description": "Get historical MeteoSwiss OGD measurements for one station and date range by parsing the STAC CSV assets. Daily data defaults to the smaller recent/historical files. Hourly history is limited to 14 days because decade files are large. Times are Swiss local time (no offset).",
+      "description": "Get historical MeteoSwiss OGD measurements (past weather and climate records) for one station and date range by parsing the STAC CSV assets. Daily data defaults to the smaller recent/historical files. Hourly history is limited to 14 days because decade files are large. Times are Swiss local time (no offset).",
       "inputSchema": {
         "type": "object",
         "required": [
@@ -2252,7 +2281,7 @@
     },
     {
       "name": "get_station_accessibility",
-      "description": "Platform accessibility for an SBB station: platform number, length, type, and whether access is rail-free (step-free). Source: data.sbb.ch platform dataset.",
+      "description": "SBB platform number, length, type and rail-free access (no track crossing required). This does not establish step-free or wheelchair accessibility. Source: data.sbb.ch platform dataset.",
       "inputSchema": {
         "type": "object",
         "required": [
